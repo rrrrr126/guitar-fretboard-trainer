@@ -305,6 +305,7 @@
   svg#fretboard, svg#chordFretboard{ width:100%; height:auto; display:block; overflow:visible; }
   .fret-num{ fill: var(--text-dim); font-size:15px; text-anchor:middle; }
   .question-area{ text-align:center; }
+  .choice-btn:disabled{ pointer-events:none; } /* 回答後の選択肢をタップしても次の問題へ進めるように */
   #questionText{ margin:0 0 10px; font-size:0.95rem; color:var(--text-dim); }
   .answer-timer{ max-width:280px; margin:0 auto 10px; }
   .answer-timer-track{ height:6px; background:#33333b; border-radius:3px; overflow:hidden; }
@@ -1797,6 +1798,7 @@
     if(state.answered) return;
     if(state.reverseMode){ failReverseQuestion('timeout'); return; }
     state.answered = true;
+    state.answeredAt = Date.now();
     isLastAnswerCorrect = false;
     const correctPc = state.current.pc;
     const elapsedMs = Date.now() - state.questionStartTime;
@@ -1836,6 +1838,7 @@
     if(state.answered) return;
     stopAnswerTimer();
     state.answered = true;
+    state.answeredAt = Date.now();
     const correctPc = state.current.pc;
     isLastAnswerCorrect = (pc === correctPc);
     const elapsedMs = Date.now() - state.questionStartTime;
@@ -1898,6 +1901,7 @@
 
   function completeReverseQuestion(){
     state.answered = true;
+    state.answeredAt = Date.now();
     stopAnswerTimer();
     isLastAnswerCorrect = true;
     const elapsedMs = Date.now() - state.questionStartTime;
@@ -1934,6 +1938,7 @@
   function failReverseQuestion(reason){
     if(state.answered) return;
     state.answered = true;
+    state.answeredAt = Date.now();
     stopAnswerTimer();
     isLastAnswerCorrect = false;
     const elapsedMs = Date.now() - state.questionStartTime;
@@ -2240,6 +2245,15 @@
   });
 
   nextBtn.addEventListener('click', nextQuestion);
+
+  // 回答後は、問題エリアのどこをタップしても次の問題に進める（押し間違い防止のため直後の0.35秒は無効）
+  const questionArea = document.querySelector('.question-area');
+  questionArea.addEventListener('click', e=>{
+    if(!state.answered || state.idle) return;
+    if(Date.now() - (state.answeredAt || 0) < 350) return;
+    if(e.target.closest('#nextBtn, #giveUpBtn')) return;
+    nextQuestion();
+  });
 
   resetDataBtn.addEventListener('click', ()=>{
     if(!confirm(t('正解率・苦手ポジションの記録をすべて削除します。よろしいですか？'))) return;
