@@ -2246,11 +2246,11 @@
 
   nextBtn.addEventListener('click', nextQuestion);
 
-  // 回答後は、問題エリアのどこをタップしても次の問題に進める（押し間違い防止のため直後の0.35秒は無効）
+  // 回答後は、問題エリアのどこをタップしても次の問題に進める（押し間違い防止のため直後の0.2秒は無効）
   const questionArea = document.querySelector('.question-area');
   questionArea.addEventListener('click', e=>{
     if(!state.answered || state.idle) return;
-    if(Date.now() - (state.answeredAt || 0) < 350) return;
+    if(Date.now() - (state.answeredAt || 0) < 200) return;
     if(e.target.closest('#nextBtn, #giveUpBtn')) return;
     nextQuestion();
   });
