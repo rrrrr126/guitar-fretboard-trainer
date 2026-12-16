@@ -130,6 +130,7 @@ window.BOARD = (function(){
     'NAMローダー':'NAM loader',
     'モジュレーション':'Modulation',
     'ディレイ':'Delay',
+    'リバーブ':'Reverb',
     '内蔵アンプ':'Built-in amp',
     'NAMモデルを読み込めませんでした':'Could not load the NAM model',
     'サンプルレートがモデル({r}Hz)と異なります。音が変わる場合があります。':'Sample rate differs from the model ({r} Hz); the sound may change.',
@@ -956,7 +957,7 @@ window.BOARD = (function(){
   button.active:hover, .tab-btn.active:hover{ background:linear-gradient(180deg,#43c9f5,#2aa9db); color:#031521; border-color:#8fe3ff; box-shadow:0 0 16px rgba(53,196,240,.55), inset 0 1px 0 rgba(255,255,255,.3); }
   #micModeBtn.active:hover{ background:linear-gradient(180deg,#ffd466,#f5b02e); color:#2a1d00; border-color:#ffd88a; }
 
-  .mod-model{ font-size:.72rem; letter-spacing:.08em; font-weight:700; padding:5px 8px; border-radius:3px; background:#080c17; border:1px solid color-mix(in srgb, var(--mc) 55%, #243148); color:#e6ebf5; min-width:104px; }
+  .fx-model{ font-size:.72rem; letter-spacing:.08em; font-weight:700; padding:5px 8px; border-radius:3px; background:#080c17; border:1px solid color-mix(in srgb, var(--mc) 55%, #243148); color:#e6ebf5; min-width:104px; }
 </style>
 </head>
 <body>
@@ -1198,6 +1199,38 @@ class N extends AudioWorkletProcessor{
   }
 }
 registerProcessor('fbt-nam', N);
+
+/* ---------- ディレイライン式ピッチシフタ（ratio=2: オクターブ上 / ratio=-1: リバース） ---------- */
+class PS extends AudioWorkletProcessor {
+  static get parameterDescriptors(){ return [
+    { name:'ratio', defaultValue:1, automationRate:'k-rate' },
+    { name:'win', defaultValue:2048, automationRate:'k-rate' } ]; }
+  constructor(){ super(); this.N = 1<<18; this.buf = new Float32Array(this.N); this.w = 0; this.ph = 0; }
+  process(inputs, outputs, params){
+    const a = inputs[0] && inputs[0][0], out = outputs[0], o = out[0];
+    if(!o) return true;
+    const N = this.N, mask = N-1, buf = this.buf;
+    const r = params.ratio[0], W = Math.max(256, Math.min(N/2 - 8, params.win[0])), dph = (1 - r)/W;
+    let w = this.w, ph = this.ph;
+    for(let i=0;i<o.length;i++){
+      buf[w] = a ? a[i] : 0;
+      let ph2 = ph + 0.5; if(ph2 >= 1) ph2 -= 1;
+      const d1 = ph*W + 2, d2 = ph2*W + 2;
+      let p1 = w - d1, p2 = w - d2;
+      let i1 = Math.floor(p1), f1 = p1 - i1, i2 = Math.floor(p2), f2 = p2 - i2;
+      const x1 = buf[i1 & mask]*(1-f1) + buf[(i1+1) & mask]*f1;
+      const x2 = buf[i2 & mask]*(1-f2) + buf[(i2+1) & mask]*f2;
+      const s1 = Math.sin(Math.PI*ph), s2 = Math.sin(Math.PI*ph2);
+      o[i] = x1*s1*s1 + x2*s2*s2;
+      w = (w + 1) & mask;
+      ph += dph; if(ph >= 1) ph -= 1; else if(ph < 0) ph += 1;
+    }
+    this.w = w; this.ph = ph;
+    for(let c=1;c<out.length;c++) out[c].set(o);
+    return true;
+  }
+}
+registerProcessor('fbt-ps', PS);
 
 </script>
 <header class="topbar" id="topbar">
@@ -3200,10 +3233,16 @@ registerProcessor('fbt-nam', N);
         tremolo:{ label:'TREMOLO', knobs:[['mrate','RATE',.4],['mdepth','DEPTH',.6],['mwave','WAVE',.2]] },
         vibrato:{ label:'VIBRATO', knobs:[['mrate','RATE',.4],['mdepth','DEPTH',.5],['mrise','RISE',.3]] }
       } },
-    delay:{ title:'DELAY', sub:'ディレイ', color:'#f0914a', cols:4, knobs:[['dtime','TIME',.4],['dfb','FEEDBACK',.35],['dtone','TONE',.6],['dmix','MIX',.3]], x:{} }
+    delay:{ title:'DELAY', sub:'ディレイ', color:'#f0914a', cols:4, knobs:[['dtime','TIME',.4],['dfb','FEEDBACK',.35],['dtone','TONE',.6],['dmix','MIX',.3]], x:{kind:'digital'},
+      models:(()=>{ const k = [['dtime','TIME',.4],['dfb','FEEDBACK',.35],['dtone','TONE',.6],['dmix','MIX',.3]];
+        return { digital:{label:'DIGITAL',knobs:k}, analog:{label:'ANALOG',knobs:k}, tape:{label:'TAPE',knobs:k}, pingpong:{label:'PING PONG',knobs:k}, dynamic:{label:'DYNAMIC',knobs:k}, reverse:{label:'REVERSE',knobs:k}, slap:{label:'SLAPBACK',knobs:k} }; })() },
+    reverb:{ title:'REVERB', sub:'リバーブ', color:'#4fd1c5', cols:5, knobs:[['rtime','TIME',.5],['rpre','PRE-DLY',.15],['rtone','TONE',.6],['rden','DENSITY',.7],['rmix','LEVEL',.3]], x:{kind:'hall'},
+      models:(()=>{ const k = [['rtime','TIME',.5],['rpre','PRE-DLY',.15],['rtone','TONE',.6],['rden','DENSITY',.7],['rmix','LEVEL',.3]];
+        return { hall:{label:'HALL',knobs:k}, room:{label:'ROOM',knobs:k}, plate:{label:'PLATE',knobs:k}, spring:{label:'SPRING',knobs:k}, dynamic:{label:'DYNAMIC',knobs:k}, modulate:{label:'MODULATE',knobs:k}, shimmer:{label:'SHIMMER',knobs:k} }; })() }
   };
   let rackSeq = 0;
-  function knobsOf(inst){ return inst.type === 'mod' ? (MODS.mod.models[inst.x.kind] || MODS.mod.models.chorus).knobs : MODS[inst.type].knobs; }
+  function modelKey(inst){ const m = MODS[inst.type].models; if(!m) return null; return m[inst.x.kind] ? inst.x.kind : Object.keys(m)[0]; }
+  function knobsOf(inst){ const m = MODS[inst.type].models; return m ? m[modelKey(inst)].knobs : MODS[inst.type].knobs; }
   function newInst(type, on){
     const d = MODS[type], p = {};
     d.knobs.forEach(([k,,v])=> p[k] = v);
@@ -3482,20 +3521,153 @@ registerProcessor('fbt-nam', N);
     };
     rt.dispose2 = clear;
   };
-  BUILD.delay = (c, rt, inst)=>{
-    const cin = c.createGain(), cout = c.createGain(), dry = c.createGain(), wet = c.createGain();
-    const dl = c.createDelay(2), fb = c.createGain(), tone = c.createBiquadFilter();
-    tone.type = 'lowpass'; tone.Q.value = 0.5;
-    cin.connect(dry); dry.connect(cout); cin.connect(dl); dl.connect(wet); wet.connect(cout);
-    dl.connect(tone); tone.connect(fb); fb.connect(dl);
-    rt.core = { input:cin, output:cout }; rt.nodes = [cin,cout,dry,wet,dl,fb,tone];
-    let first = true;
+  BUILD.delay = async (c, rt, inst)=>{
+    const wl = await ensureWorklets(c);
+    const cin = c.createGain(), cout = c.createGain();
+    rt.core = { input:cin, output:cout };
+    let sub = null, sig = null;
+    const kindOf = ()=> MODS.delay.models[inst.x.kind] ? inst.x.kind : 'digital';
+    const sigOf = ()=> { const k = kindOf(); return ((k === 'reverse') && !wl) ? 'digital' : k; };
+    function clear(){
+      try{ cin.disconnect(); }catch(e){}
+      if(sub){ if(sub.timer) clearInterval(sub.timer); sub.nodes.forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} }); }
+      sub = null;
+    }
+    const G = ()=> c.createGain(), LP = (f)=>{ const n = c.createBiquadFilter(); n.type = 'lowpass'; n.Q.value = .5; n.frequency.value = f; return n; };
+    const sat = ()=>{ const n = c.createWaveShaper(); const cur = new Float32Array(1024); for(let i=0;i<1024;i++){ const x = i/511.5 - 1; cur[i] = Math.tanh(x*1.7); } n.curve = cur; return n; };
+    function osc(freq, gain, target){ const o = c.createOscillator(), g = G(); o.frequency.value = freq; g.gain.value = gain; o.connect(g); g.connect(target); o.start(); return [o, g]; }
+    function rebuild(){
+      clear(); sig = sigOf(); const k = sig;
+      const m = { dry:G(), wet:G(), tone:LP(4000), fb:G() }; const nodes = [m.dry, m.wet, m.tone, m.fb];
+      cin.connect(m.dry);
+      if(k === 'pingpong'){
+        m.mg = c.createChannelMerger(2); m.d1 = c.createDelay(2); m.d2 = c.createDelay(2); m.wl = G(); m.wr = G();
+        m.dry.connect(m.mg, 0, 0); m.dry.connect(m.mg, 0, 1);
+        cin.connect(m.d1); m.d1.connect(m.wl); m.wl.connect(m.mg, 0, 0);
+        m.d1.connect(m.tone); m.tone.connect(m.d2); m.d2.connect(m.wr); m.wr.connect(m.mg, 0, 1);
+        m.d2.connect(m.fb); m.fb.connect(m.d1); m.mg.connect(cout);
+        m.wet = m.wl; m.wet2 = m.wr; nodes.push(m.mg, m.d1, m.d2, m.wl, m.wr);
+      }else if(k === 'reverse'){
+        m.sum = G(); m.ps = new AudioWorkletNode(c, 'fbt-ps', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1] });
+        m.dly = c.createDelay(0.1); m.dly.delayTime.value = 0.004;
+        m.ps.parameters.get('ratio').value = -1;
+        cin.connect(m.sum); m.sum.connect(m.ps); m.ps.connect(m.tone); m.tone.connect(m.wet);
+        m.tone.connect(m.fb); m.fb.connect(m.dly); m.dly.connect(m.sum);
+        m.dry.connect(cout); m.wet.connect(cout); nodes.push(m.sum, m.ps, m.dly);
+      }else{
+        m.dl = c.createDelay(2); cin.connect(m.dl); m.dl.connect(m.wet);
+        m.dl.connect(m.tone);
+        if(k === 'analog' || k === 'tape'){ m.sat = sat(); m.tone.connect(m.sat); m.sat.connect(m.fb); nodes.push(m.sat); } else m.tone.connect(m.fb);
+        m.fb.connect(m.dl);
+        if(k === 'analog'){ const [o,g] = osc(.35, .0004, m.dl.delayTime); nodes.push(o, g); }
+        if(k === 'tape'){ const [o,g] = osc(.6, .0008, m.dl.delayTime), [o2,g2] = osc(7.3, .00012, m.dl.delayTime); nodes.push(o, g, o2, g2); }
+        if(k === 'dynamic'){
+          m.an = c.createAnalyser(); m.an.fftSize = 256; cin.connect(m.an); m.buf = new Float32Array(256); m.env = 0; nodes.push(m.an);
+          m.timer = setInterval(()=>{
+            if(sub !== m) return; m.an.getFloatTimeDomainData(m.buf); let q = 0; for(let i=0;i<256;i++) q += m.buf[i]*m.buf[i];
+            const rms = Math.sqrt(q/256); m.env = Math.max(rms, m.env*0.93);
+            const duck = Math.min(1, m.env*14);
+            m.wet.gain.setTargetAtTime(inst.p.dmix*(1 - 0.9*duck), c.currentTime, 0.05);
+          }, 25);
+        }
+        m.dry.connect(cout); m.wet.connect(cout); nodes.push(m.dl);
+      }
+      m.nodes = nodes; sub = m; m.kind = k;
+    }
     rt.apply = ()=>{
-      const v = inst.p, time = 0.06*Math.pow(16, v.dtime);
-      if(first){ dl.delayTime.value = time; first = false; } else dl.delayTime.setTargetAtTime(time, c.currentTime, 0.05);
-      fb.gain.value = v.dfb*0.85; tone.frequency.value = 1200 + v.dtone*v.dtone*8000;
-      wet.gain.value = v.dmix; dry.gain.value = 1;
+      if(sig !== sigOf()) rebuild();
+      const m = sub, v = inst.p, k = m.kind, now = c.currentTime, t2 = v.dtone*v.dtone;
+      let time = 0.06*Math.pow(16, v.dtime), fb = v.dfb*0.85, tone = 1200 + t2*9000;
+      if(k === 'slap'){ time = 0.04 + v.dtime*0.13; fb = v.dfb*0.3; }
+      if(k === 'analog'){ tone = 800 + t2*4200; }
+      if(k === 'tape'){ tone = 900 + t2*5100; }
+      if(k === 'reverse'){ time = 0.1 + v.dtime*1.1; fb = v.dfb*0.6; tone = 1500 + t2*8000; }
+      m.tone.frequency.value = tone; m.fb.gain.value = fb;
+      m.dry.gain.value = 1;
+      if(k !== 'dynamic') m.wet.gain.value = v.dmix;
+      if(k === 'pingpong'){ m.wr.gain.value = v.dmix; m.d1.delayTime.setTargetAtTime(time, now, 0.05); m.d2.delayTime.setTargetAtTime(time, now, 0.05); }
+      else if(k === 'reverse'){ m.ps.parameters.get('win').value = Math.round(time*2*c.sampleRate); }
+      else m.dl.delayTime.setTargetAtTime(time, now, 0.05);
     };
+    rt.dispose2 = clear;
+    rt.apply();
+  };
+  // ---- リバーブ（インパルス応答を生成して ConvolverNode で畳み込み） ----
+  function genIR(c, kind, T, dens){
+    const sr = c.sampleRate, len = Math.max(256, Math.floor(T*sr)), buf = c.createBuffer(2, len, sr);
+    const p = 0.06 + 0.94*dens*dens, a0 = ({ hall:.55, room:.8, plate:.95, spring:.45, dynamic:.55, modulate:.55, shimmer:.6 })[kind] || .55;
+    for(let ch=0; ch<2; ch++){
+      const d = buf.getChannelData(ch); let y = 0;
+      for(let i=0;i<len;i++){
+        const t = i/sr, env = Math.pow(10, -3*t/T);
+        const n = Math.random() < p ? (Math.random()*2 - 1)*1.7 : 0;
+        y += a0*(1 - 0.85*(t/T))*(n - y);
+        let v = y*env;
+        if(kind === 'spring') v *= 0.55 + 0.45*Math.cos(2*Math.PI*t/0.031 + ch*0.9);
+        else if(kind !== 'plate' && kind !== 'room') v *= Math.min(1, 0.25 + t/0.03);   // 大空間は初期反射の後に残響が立ち上がる
+        d[i] = v;
+      }
+      const taps = kind === 'plate' ? 0 : (kind === 'room' ? 10 : 7);
+      for(let k=0;k<taps;k++){ const pos = Math.floor((0.004 + Math.random()*(kind === 'room' ? 0.03 : 0.07))*sr); if(pos < len) d[pos] += (0.9 - k*0.08)*(Math.random() < .5 ? -1 : 1); }
+    }
+    return buf;
+  }
+  BUILD.reverb = async (c, rt, inst)=>{
+    const wl = await ensureWorklets(c);
+    const cin = c.createGain(), cout = c.createGain();
+    rt.core = { input:cin, output:cout };
+    let sub = null, sig = null, irKey = null, irTimer = null;
+    const kindOf = ()=> MODS.reverb.models[inst.x.kind] ? inst.x.kind : 'hall';
+    const sigOf = ()=> { const k = kindOf(); return (k === 'shimmer' && !wl) ? 'hall' : k; };
+    function clear(){
+      try{ cin.disconnect(); }catch(e){}
+      if(irTimer){ clearTimeout(irTimer); irTimer = null; }
+      if(sub){ if(sub.timer) clearInterval(sub.timer); sub.nodes.forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} }); }
+      sub = null; irKey = null;
+    }
+    const G = ()=> c.createGain(), BQ = (t,f)=>{ const n = c.createBiquadFilter(); n.type = t; n.frequency.value = f; n.Q.value = .6; return n; };
+    function rebuild(){
+      clear(); sig = sigOf(); const k = sig;
+      const m = { kind:k, dry:G(), wet:G(), pre:c.createDelay(0.6), conv:c.createConvolver(), hp:BQ('highpass',110), lp:BQ('lowpass',8000), duck:G() };
+      const nodes = [m.dry, m.wet, m.pre, m.conv, m.hp, m.lp, m.duck];
+      cin.connect(m.dry); m.dry.connect(cout);
+      cin.connect(m.pre); m.pre.connect(m.conv); m.conv.connect(m.hp); m.hp.connect(m.lp); m.lp.connect(m.duck); m.duck.connect(m.wet); m.wet.connect(cout);
+      if(k === 'modulate'){ const o = c.createOscillator(), g = G(); o.frequency.value = .8; g.gain.value = .0008; o.connect(g); g.connect(m.pre.delayTime); o.start(); nodes.push(o, g); }
+      if(k === 'shimmer'){
+        m.ps = new AudioWorkletNode(c, 'fbt-ps', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1] });
+        m.ps.parameters.get('ratio').value = 2; m.ps.parameters.get('win').value = 4096;
+        m.shG = G(); m.shG.gain.value = .7; m.fbG = G(); m.fbG.gain.value = .42; m.fbD = c.createDelay(0.2); m.fbD.delayTime.value = .06;
+        m.duck.connect(m.ps); m.ps.connect(m.shG); m.shG.connect(m.wet); m.ps.connect(m.fbG); m.fbG.connect(m.fbD); m.fbD.connect(m.pre);
+        nodes.push(m.ps, m.shG, m.fbG, m.fbD);
+      }
+      if(k === 'dynamic'){
+        m.an = c.createAnalyser(); m.an.fftSize = 256; cin.connect(m.an); m.buf = new Float32Array(256); m.env = 0; nodes.push(m.an);
+        m.timer = setInterval(()=>{
+          if(sub !== m) return; m.an.getFloatTimeDomainData(m.buf); let q = 0; for(let i=0;i<256;i++) q += m.buf[i]*m.buf[i];
+          const rms = Math.sqrt(q/256); m.env = Math.max(rms, m.env*0.96);
+          m.duck.gain.setTargetAtTime(1 - 0.9*Math.min(1, m.env*12), c.currentTime, 0.06);
+        }, 25);
+      }
+      m.nodes = nodes; sub = m;
+    }
+    const TR = { hall:[1,7], room:[.15,1.4], plate:[.4,4.6], spring:[.6,3.4], dynamic:[.6,5], modulate:[1,6], shimmer:[1.5,7] };
+    rt.apply = ()=>{
+      if(sig !== sigOf()) rebuild();
+      const m = sub, v = inst.p, k = m.kind, now = c.currentTime;
+      const T = TR[k][0] + v.rtime*TR[k][1], dens = v.rden;
+      const key = k + '|' + T.toFixed(2) + '|' + dens.toFixed(2);
+      if(key !== irKey){
+        irKey = key;
+        const build = ()=>{ irTimer = null; if(sub === m) m.conv.buffer = genIR(c, k, T, dens); };
+        if(irTimer) clearTimeout(irTimer);
+        if(!m.conv.buffer) build(); else irTimer = setTimeout(build, 90);
+      }
+      m.pre.delayTime.setTargetAtTime(0.004 + v.rpre*v.rpre*0.25, now, 0.03);
+      m.lp.frequency.value = 1800 + v.rtone*v.rtone*12000;
+      m.dry.gain.value = 1; m.wet.gain.value = v.rmix*1.6;
+    };
+    rt.dispose2 = clear;
+    rt.apply();
   };
 
   function rtOf(inst){ return amp.rts.find(r=> r.inst === inst); }
@@ -3622,13 +3794,14 @@ registerProcessor('fbt-nam', N);
   }
   function optsHtml(inst){
     if(inst.type === 'stomp') return '<button type="button" data-k="kind" data-v="ts">TS</button><button type="button" data-k="kind" data-v="bd">BLUES</button>';
-    if(inst.type === 'mod') return '<select class="mod-model" aria-label="Effect model">' + Object.keys(MODS.mod.models).map(v=> `<option value="${v}">${MODS.mod.models[v].label}</option>`).join('') + '</select>';
+    const mm = MODS[inst.type].models;
+    if(mm) return '<select class="fx-model" aria-label="Effect model">' + Object.keys(mm).map(v=> `<option value="${v}">${mm[v].label}</option>`).join('') + '</select>';
     if(inst.type === 'amp') return ['clean','crunch','lead'].map(v=> `<button type="button" data-k="preset" data-v="${v}">${v.toUpperCase()}</button>`).join('');
     return '';
   }
   function markOpts(inst){
     inst.ui.el.querySelectorAll('[data-k]').forEach(b=> b.classList.toggle('on', inst.x[b.dataset.k] === b.dataset.v));
-    const ms = inst.ui.el.querySelector('select.mod-model'); if(ms) ms.value = MODS.mod.models[inst.x.kind] ? inst.x.kind : 'chorus';
+    const ms = inst.ui.el.querySelector('select.fx-model'); if(ms) ms.value = modelKey(inst);
   }
   function renderRack(){
     rackListEl.innerHTML = '';
@@ -3645,7 +3818,7 @@ registerProcessor('fbt-nam', N);
           <button type="button" class="mod-pw${inst.on?' on':''}" data-act="pw" aria-label="On/off"></button>
           <button type="button" class="mod-del" data-act="del" aria-label="Delete" title="DELETE">✕</button></div></div>
         ${inst.type === 'nam' ? `<div class="nam-row"><select class="nam-sel"></select><button type="button" class="nam-load" data-act="load">📂 NAM LOAD</button><button type="button" class="nam-rm" data-act="rm" title="DELETE">🗑</button><input type="file" class="nam-file" accept=".nam,.json" hidden></div><div class="nam-info"></div>` : ''}
-        <div class="amp-knobs" style="--cols:${inst.type === 'mod' ? knobsOf(inst).length : def.cols}"></div>`;
+        <div class="amp-knobs" style="--cols:${def.models ? knobsOf(inst).length : def.cols}"></div>`;
       rackListEl.appendChild(el);
       inst.ui = { el, knobs:{}, sel: el.querySelector('.nam-sel'), info: el.querySelector('.nam-info') };
       const cont = el.querySelector('.amp-knobs');
@@ -3754,7 +3927,7 @@ registerProcessor('fbt-nam', N);
   rackListEl.addEventListener('change', e=>{
     const el = e.target.closest('.rack-mod'); if(!el) return;
     const inst = instById(el.dataset.id); if(!inst) return;
-    if(e.target.classList.contains('mod-model')){
+    if(e.target.classList.contains('fx-model')){
       inst.x.kind = e.target.value; inst.on = true;
       const rt = rtOf(inst); if(rt){ wireInner(rt); rt.apply(); }
       renderRack(); rackSave(); return;
