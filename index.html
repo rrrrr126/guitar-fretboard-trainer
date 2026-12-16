@@ -955,6 +955,8 @@ window.BOARD = (function(){
   /* ONのボタンにホバーしてもOFF風に戻らないようにする */
   button.active:hover, .tab-btn.active:hover{ background:linear-gradient(180deg,#43c9f5,#2aa9db); color:#031521; border-color:#8fe3ff; box-shadow:0 0 16px rgba(53,196,240,.55), inset 0 1px 0 rgba(255,255,255,.3); }
   #micModeBtn.active:hover{ background:linear-gradient(180deg,#ffd466,#f5b02e); color:#2a1d00; border-color:#ffd88a; }
+
+  .mod-model{ font-size:.72rem; letter-spacing:.08em; font-weight:700; padding:5px 8px; border-radius:3px; background:#080c17; border:1px solid color-mix(in srgb, var(--mc) 55%, #243148); color:#e6ebf5; min-width:104px; }
 </style>
 </head>
 <body>
@@ -3189,13 +3191,23 @@ registerProcessor('fbt-nam', N);
     stomp:{ title:'STOMP', sub:'ストンプ（TS / BLUES）', color:'#7fcf6a', cols:3, knobs:[['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], x:{kind:'ts'} },
     amp  :{ title:'AMP', sub:'アンプ（TUBE 50）', color:'#e8c872', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch'} },
     nam  :{ title:'NAM LOADER', sub:'NAMローダー', color:'#ff7a7a', cols:2, knobs:[['ngain','INPUT',.5],['nlevel','LEVEL',.5]], x:{modelId:null} },
-    mod  :{ title:'MODULATION', sub:'モジュレーション', color:'#b07be0', cols:3, knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mmix','MIX',.5]], x:{kind:'chorus'} },
+    mod  :{ title:'MODULATION', sub:'モジュレーション', color:'#b07be0', cols:4, knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mmix','MIX',.5]], x:{kind:'chorus'},
+      models:{
+        chorus :{ label:'CHORUS',  knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mtone','TONE',.6],['mmix','LEVEL',.5]] },
+        flanger:{ label:'FLANGER', knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mman','MANUAL',.5],['mres','RES',.5]] },
+        phaser :{ label:'PHASER',  knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['pres','RESO',.4],['mstep','STAGE',.5]] },
+        rotary :{ label:'ROTARY',  knobs:[['mrate','SPEED',.35],['mdepth','DEPTH',.6],['mbal','BALANCE',.5],['mmix','LEVEL',.8]] },
+        tremolo:{ label:'TREMOLO', knobs:[['mrate','RATE',.4],['mdepth','DEPTH',.6],['mwave','WAVE',.2]] },
+        vibrato:{ label:'VIBRATO', knobs:[['mrate','RATE',.4],['mdepth','DEPTH',.5],['mrise','RISE',.3]] }
+      } },
     delay:{ title:'DELAY', sub:'ディレイ', color:'#f0914a', cols:4, knobs:[['dtime','TIME',.4],['dfb','FEEDBACK',.35],['dtone','TONE',.6],['dmix','MIX',.3]], x:{} }
   };
   let rackSeq = 0;
+  function knobsOf(inst){ return inst.type === 'mod' ? (MODS.mod.models[inst.x.kind] || MODS.mod.models.chorus).knobs : MODS[inst.type].knobs; }
   function newInst(type, on){
     const d = MODS[type], p = {};
     d.knobs.forEach(([k,,v])=> p[k] = v);
+    if(d.models) Object.keys(d.models).forEach(m=> d.models[m].knobs.forEach(([k,,v])=>{ if(!(k in p)) p[k] = v; }));
     return { id:'m'+(++rackSeq), type, on: on !== false, p, x: Object.assign({}, d.x) };
   }
   let rack = [], gvol = 0.7;
@@ -3366,45 +3378,106 @@ registerProcessor('fbt-nam', N);
   BUILD.mod = (c, rt, inst)=>{
     const cin = c.createGain(), cout = c.createGain();
     rt.core = { input:cin, output:cout };
-    let sub = null, built = null;
+    let sub = null, sig = null;
+    const stagesOf = v=> [4,6,8,10,12][Math.min(4, Math.floor((v.mstep||0)*5))];
+    const kindOf = ()=> MODS.mod.models[inst.x.kind] ? inst.x.kind : 'chorus';
+    const sigOf = ()=> kindOf() === 'phaser' ? 'phaser' + stagesOf(inst.p) : kindOf();
     function clear(){
       try{ cin.disconnect(); }catch(e){}
-      if(sub){ sub.nodes.forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} }); }
+      if(sub){
+        if(sub.timer) clearInterval(sub.timer);
+        sub.nodes.forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} });
+      }
       sub = null;
     }
+    const G = ()=> c.createGain(), D = ()=> c.createDelay(0.05), F = (type, f, q)=>{ const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
     function rebuild(){
-      clear(); built = inst.x.kind;
-      const m = { dry:c.createGain(), wet:c.createGain(), lfo:c.createOscillator(), lfoG:c.createGain() };
-      m.lfo.type = 'sine';
+      clear(); sig = sigOf(); const kind = kindOf();
+      const m = { dry:G(), wet:G(), lfo:c.createOscillator(), lfoG:G() };
+      m.lfo.type = 'sine'; m.lfo.connect(m.lfoG);
       cin.connect(m.dry); m.dry.connect(cout); m.wet.connect(cout);
       const nodes = [m.dry, m.wet, m.lfo, m.lfoG];
-      m.lfo.connect(m.lfoG);
-      if(built === 'phaser'){
+      const add = (...xs)=> xs.forEach(x=> nodes.push(x));
+      if(kind === 'chorus'){            // 2ボイス・逆位相LFO＋ハイカットEQ
+        m.d1 = D(); m.d2 = D(); m.inv = G(); m.inv.gain.value = -1; m.tone = F('lowpass', 6000, .6);
+        m.lfoG.connect(m.d1.delayTime); m.lfoG.connect(m.inv); m.inv.connect(m.d2.delayTime);
+        cin.connect(m.d1); cin.connect(m.d2); m.d1.connect(m.tone); m.d2.connect(m.tone); m.tone.connect(m.wet);
+        add(m.d1, m.d2, m.inv, m.tone);
+      }else if(kind === 'flanger'){     // 短いディレイ＋フィードバック
+        m.dl = D(); m.fb = G();
+        m.lfoG.connect(m.dl.delayTime); cin.connect(m.dl); m.dl.connect(m.wet); m.dl.connect(m.fb); m.fb.connect(m.dl);
+        add(m.dl, m.fb);
+      }else if(kind === 'phaser'){      // オールパス多段（4〜12ステージ）
         m.aps = []; let prev = cin;
-        for(let i=0;i<4;i++){
-          const ap = c.createBiquadFilter(); ap.type = 'allpass'; ap.Q.value = 0.8; ap.frequency.value = 600;
-          m.lfoG.connect(ap.frequency); prev.connect(ap); prev = ap; m.aps.push(ap); nodes.push(ap);
+        for(let i=0;i<stagesOf(inst.p);i++){
+          const ap = F('allpass', 700, 1); m.lfoG.connect(ap.frequency); prev.connect(ap); prev = ap; m.aps.push(ap); nodes.push(ap);
         }
         prev.connect(m.wet);
-      }else{
-        m.dl = c.createDelay(0.05); nodes.push(m.dl);
-        m.lfoG.connect(m.dl.delayTime); cin.connect(m.dl); m.dl.connect(m.wet);
-        if(built === 'flanger'){ m.fb = c.createGain(); m.fb.gain.value = 0.55; nodes.push(m.fb); m.dl.connect(m.fb); m.fb.connect(m.dl); }
+      }else if(kind === 'rotary'){      // ホーン／ドラムの2系統（ドップラー＋AM）
+        m.lfo2 = c.createOscillator(); m.lfo2.type = 'sine'; m.lfoG2 = G(); m.lfo2.connect(m.lfoG2);
+        m.hp = F('highpass', 800, .7); m.lp = F('lowpass', 800, .7);
+        m.hD = D(); m.dD = D(); m.hA = G(); m.dA = G(); m.hAG = G(); m.dAG = G(); m.hO = G(); m.dO = G();
+        m.lfoG.connect(m.hD.delayTime); m.lfo.connect(m.hAG); m.hAG.connect(m.hA.gain);
+        m.lfoG2.connect(m.dD.delayTime); m.lfo2.connect(m.dAG); m.dAG.connect(m.dA.gain);
+        cin.connect(m.hp); m.hp.connect(m.hD); m.hD.connect(m.hA); m.hA.connect(m.hO); m.hO.connect(m.wet);
+        cin.connect(m.lp); m.lp.connect(m.dD); m.dD.connect(m.dA); m.dA.connect(m.dO); m.dO.connect(m.wet);
+        add(m.lfo2, m.lfoG2, m.hp, m.lp, m.hD, m.dD, m.hA, m.dA, m.hAG, m.dAG, m.hO, m.dO);
+        m.lfo2.start();
+      }else if(kind === 'tremolo'){     // 波形（サイン〜矩形）を選べるトレモロ
+        m.amp = G(); m.shaper = c.createWaveShaper(); m.shaper.oversample = '2x';
+        m.lfo.disconnect(); m.lfo.connect(m.shaper); m.shaper.connect(m.lfoG); m.lfoG.connect(m.amp.gain);
+        cin.connect(m.amp); m.amp.connect(m.wet);
+        add(m.amp, m.shaper);
+      }else{                            // vibrato: ピッチ揺れ＋ライズタイム
+        m.dl = D(); m.lfoG.connect(m.dl.delayTime); cin.connect(m.dl); m.dl.connect(m.wet);
+        m.an = c.createAnalyser(); m.an.fftSize = 256; cin.connect(m.an); m.buf = new Float32Array(256);
+        m.t0 = 0; m.last = 0; add(m.dl, m.an);
+        m.timer = setInterval(()=>{
+          if(!sub || sub !== m) return;
+          m.an.getFloatTimeDomainData(m.buf); let sum = 0; for(let i=0;i<256;i++) sum += m.buf[i]*m.buf[i];
+          const rms = Math.sqrt(sum/256), now = c.currentTime;
+          if(rms > 0.02 && rms > m.last*1.8) m.t0 = now;           // 弾いた瞬間から depth が立ち上がる
+          if(rms < 0.003) m.t0 = now;
+          m.last = rms*0.5 + m.last*0.5;
+          const rise = inst.p.mrise*2.0, k = rise < 0.03 ? 1 : Math.min(1, (now - m.t0)/rise);
+          m.lfoG.gain.setTargetAtTime(inst.p.mdepth*0.0016*k, now, 0.02);
+        }, 25);
       }
       m.lfo.start(); m.nodes = nodes; sub = m;
     }
     rt.apply = ()=>{
-      if(built !== inst.x.kind) rebuild();
-      const m = sub, v = inst.p, r = v.mrate*v.mrate;
-      if(built === 'chorus'){
-        m.lfo.frequency.value = 0.15 + r*4; m.dl.delayTime.value = 0.022; m.lfoG.gain.value = 0.0008 + v.mdepth*0.0042;
-        m.dry.gain.value = 1 - v.mmix*0.3; m.wet.gain.value = v.mmix;
-      }else if(built === 'flanger'){
-        m.lfo.frequency.value = 0.05 + r*2; m.dl.delayTime.value = 0.0045; m.lfoG.gain.value = 0.0004 + v.mdepth*0.0036;
-        m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
+      if(sig !== sigOf()) rebuild();
+      const m = sub, v = inst.p, r = v.mrate*v.mrate, now = c.currentTime, kind = kindOf();
+      if(kind === 'chorus'){
+        m.lfo.frequency.value = 0.15 + r*5; m.d1.delayTime.value = 0.0145; m.d2.delayTime.value = 0.0205;
+        m.lfoG.gain.value = 0.0006 + v.mdepth*0.0034; m.tone.frequency.value = 1500 + v.mtone*v.mtone*10500;
+        m.dry.gain.value = 1; m.wet.gain.value = 0.15 + v.mmix*0.85;
+      }else if(kind === 'flanger'){
+        const base = 0.0035 + v.mman*0.0065;
+        m.lfo.frequency.value = 0.05 + r*4; m.dl.delayTime.value = base; m.lfoG.gain.value = v.mdepth*(base - 0.0029);
+        m.fb.gain.value = v.mres*0.88; m.dry.gain.value = 1; m.wet.gain.value = 0.9;
+      }else if(kind === 'phaser'){
+        m.lfo.frequency.value = 0.08 + r*5; m.lfoG.gain.value = 60 + v.mdepth*600;
+        const q = 0.5 + v.pres*5; m.aps.forEach(ap=>{ ap.frequency.value = 700; ap.Q.value = q; });
+        m.dry.gain.value = 1; m.wet.gain.value = 1;
+      }else if(kind === 'rotary'){
+        const f = 0.5*Math.pow(14, v.mrate), d = v.mdepth, tc = 0.35;
+        m.lfo.frequency.setTargetAtTime(f, now, tc); m.lfo2.frequency.setTargetAtTime(f*0.82, now, tc*1.6);
+        m.hD.delayTime.value = 0.004; m.dD.delayTime.value = 0.004;
+        m.lfoG.gain.value = d*0.0014; m.lfoG2.gain.value = d*0.0007;
+        m.hA.gain.value = 1 - d*0.35; m.hAG.gain.value = d*0.35; m.dA.gain.value = 1 - d*0.17; m.dAG.gain.value = d*0.17;
+        m.hO.gain.value = 0.3 + v.mbal*1.4; m.dO.gain.value = 0.3 + (1 - v.mbal)*1.4;
+        m.dry.gain.value = 1 - v.mmix; m.wet.gain.value = v.mmix;
+      }else if(kind === 'tremolo'){
+        const d = v.mdepth, k = 1 + v.mwave*14, N = 2048, cur = new Float32Array(N), th = Math.tanh(k);
+        for(let i=0;i<N;i++){ const x = i/(N-1)*2 - 1; cur[i] = Math.tanh(x*k)/th; }
+        m.shaper.curve = cur;
+        m.lfo.frequency.value = 0.4*Math.pow(40, v.mrate);
+        m.amp.gain.value = 1 - d*0.5; m.lfoG.gain.value = d*0.5;
+        m.dry.gain.value = 0; m.wet.gain.value = 1;
       }else{
-        m.lfo.frequency.value = 0.1 + r*3; m.lfoG.gain.value = 80 + v.mdepth*520;
-        m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
+        m.lfo.frequency.value = 0.8*Math.pow(10, v.mrate); m.dl.delayTime.value = 0.004;
+        m.dry.gain.value = 0; m.wet.gain.value = 1;
       }
     };
     rt.dispose2 = clear;
@@ -3549,12 +3622,13 @@ registerProcessor('fbt-nam', N);
   }
   function optsHtml(inst){
     if(inst.type === 'stomp') return '<button type="button" data-k="kind" data-v="ts">TS</button><button type="button" data-k="kind" data-v="bd">BLUES</button>';
-    if(inst.type === 'mod') return ['chorus','flanger','phaser'].map(v=> `<button type="button" data-k="kind" data-v="${v}">${v.toUpperCase()}</button>`).join('');
+    if(inst.type === 'mod') return '<select class="mod-model" aria-label="Effect model">' + Object.keys(MODS.mod.models).map(v=> `<option value="${v}">${MODS.mod.models[v].label}</option>`).join('') + '</select>';
     if(inst.type === 'amp') return ['clean','crunch','lead'].map(v=> `<button type="button" data-k="preset" data-v="${v}">${v.toUpperCase()}</button>`).join('');
     return '';
   }
   function markOpts(inst){
     inst.ui.el.querySelectorAll('[data-k]').forEach(b=> b.classList.toggle('on', inst.x[b.dataset.k] === b.dataset.v));
+    const ms = inst.ui.el.querySelector('select.mod-model'); if(ms) ms.value = MODS.mod.models[inst.x.kind] ? inst.x.kind : 'chorus';
   }
   function renderRack(){
     rackListEl.innerHTML = '';
@@ -3571,11 +3645,11 @@ registerProcessor('fbt-nam', N);
           <button type="button" class="mod-pw${inst.on?' on':''}" data-act="pw" aria-label="On/off"></button>
           <button type="button" class="mod-del" data-act="del" aria-label="Delete" title="DELETE">✕</button></div></div>
         ${inst.type === 'nam' ? `<div class="nam-row"><select class="nam-sel"></select><button type="button" class="nam-load" data-act="load">📂 NAM LOAD</button><button type="button" class="nam-rm" data-act="rm" title="DELETE">🗑</button><input type="file" class="nam-file" accept=".nam,.json" hidden></div><div class="nam-info"></div>` : ''}
-        <div class="amp-knobs" style="--cols:${def.cols}"></div>`;
+        <div class="amp-knobs" style="--cols:${inst.type === 'mod' ? knobsOf(inst).length : def.cols}"></div>`;
       rackListEl.appendChild(el);
       inst.ui = { el, knobs:{}, sel: el.querySelector('.nam-sel'), info: el.querySelector('.nam-info') };
       const cont = el.querySelector('.amp-knobs');
-      def.knobs.forEach(([key,label])=>{
+      knobsOf(inst).forEach(([key,label])=>{
         const wrap = document.createElement('div'); wrap.className = 'knob-wrap';
         wrap.innerHTML = `<div class="knob" tabindex="0" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">${knobSvg()}</div><div class="knob-label">${label}</div><div class="knob-val"></div>`;
         cont.appendChild(wrap);
@@ -3647,7 +3721,6 @@ registerProcessor('fbt-nam', N);
       const k = opt.dataset.k, v = opt.dataset.v;
       inst.x[k] = v;
       if(k === 'preset'){ Object.keys(AMP_PRESETS[v]).forEach(key=> knobSet(inst, key, AMP_PRESETS[v][key], false)); }
-      if(k === 'kind' && inst.type === 'mod') inst.on = true, el.classList.remove('off'), el.querySelector('.mod-pw').classList.add('on');
       markOpts(inst);
       const rt = rtOf(inst); if(rt){ if(inst.type === 'mod') wireInner(rt); rt.apply(); }
       rackSave(); return;
@@ -3681,6 +3754,11 @@ registerProcessor('fbt-nam', N);
   rackListEl.addEventListener('change', e=>{
     const el = e.target.closest('.rack-mod'); if(!el) return;
     const inst = instById(el.dataset.id); if(!inst) return;
+    if(e.target.classList.contains('mod-model')){
+      inst.x.kind = e.target.value; inst.on = true;
+      const rt = rtOf(inst); if(rt){ wireInner(rt); rt.apply(); }
+      renderRack(); rackSave(); return;
+    }
     if(e.target.classList.contains('nam-sel')) namUseModel(inst, e.target.value || null);
     if(e.target.classList.contains('nam-file')){ const f = e.target.files[0]; e.target.value = ''; if(f) namLoadFile(inst, f); }
   });
