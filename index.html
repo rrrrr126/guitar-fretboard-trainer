@@ -8,6 +8,16 @@
 <meta name="description" content="ギター指板の音名トレーニング、メトロノーム、コード判定、カポ早見表をまとめた練習ツール">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
+window.BOARD = (function(){
+  var KEY='fbt_board', cur='rose';
+  try{ cur = localStorage.getItem(KEY)==='maple' ? 'maple' : 'rose'; }catch(e){}
+  var P = {
+    rose:{ wood:['#4a3024','#3b251b','#4e3527','#38231a','#4a3024'], edge:'#22140d', grain:'rgba(255,255,255,0.05)', dot:'#9aa3b8', dotOp:0.55, dotStroke:null, str:'#7d8397', hi:'#f4f6fb', hiOp:0.8 },
+    maple:{ wood:['#e7c785','#d9b06a','#ecce90','#d3a862','#e7c785'], edge:'#7a5a30', grain:'rgba(90,60,20,0.08)', dot:'#161616', dotOp:1, dotStroke:'#000', str:'#333', hi:'#eee', hiOp:0.6 }
+  };
+  return { get:function(){ return cur; }, pal:function(){ return P[cur]; },
+    set:function(v){ cur = v==='maple' ? 'maple' : 'rose'; try{ localStorage.setItem(KEY,cur); }catch(e){} window.dispatchEvent(new Event('fbt-board')); } };
+})();
 // ---- 多言語対応 (i18n) ----
 // キーは日本語の原文。英語の訳がなければ原文をそのまま表示する。言語切替は保存して再読み込み。
 (function(){
@@ -1025,6 +1035,7 @@ registerProcessor('fbt-nam', N);
 <dialog id="settingsDialog" class="settings-dlg">
   <h3>⚙ SETTINGS</h3>
   <label class="set-row">言語 / Language <select id="langSelect2"><option value="ja">日本語</option><option value="en">English</option></select></label>
+  <label class="set-row">指板 / Fretboard <select id="boardSel"><option value="rose">Rosewood</option><option value="maple">Maple</option></select></label>
   <div class="set-row"><button type="button" id="setResetBtn">学習データをリセット</button></div>
   <div class="set-row"><button type="button" id="setCloseBtn">閉じる</button></div>
 </dialog>
@@ -1425,6 +1436,7 @@ registerProcessor('fbt-nam', N);
   manualDialog.addEventListener('click', e=>{ if(e.target === manualDialog) manualDialog.close(); });
   const setDlg = document.getElementById('settingsDialog'), langSel2 = document.getElementById('langSelect2');
   langSel2.value = I18N.lang; langSel2.addEventListener('change', ()=> I18N.set(langSel2.value));
+  const boardSel = document.getElementById('boardSel'); boardSel.value = BOARD.get(); boardSel.addEventListener('change', ()=> BOARD.set(boardSel.value));
   document.getElementById('setCloseBtn').addEventListener('click', ()=> setDlg.close());
   setDlg.addEventListener('click', e=>{ if(e.target === setDlg) setDlg.close(); });
   document.getElementById('setResetBtn').addEventListener('click', ()=>{ setDlg.close(); document.getElementById('resetDataBtn').click(); });
@@ -2017,6 +2029,7 @@ registerProcessor('fbt-nam', N);
   window.matchMedia('(max-width: 600px)').addEventListener('change', ()=> renderFretboard());
 
   function renderFretboard(){ renderFretboardBase(); addFret12Fade(svg); }
+  window.addEventListener('fbt-board', ()=> renderFretboard());
 
   // 11フレットより右（12フレット目）を、背景色を重ねて薄く見せる。タップは邪魔しない。
   function addFret12Fade(svgNode){
@@ -2026,8 +2039,8 @@ registerProcessor('fbt-nam', N);
     const g = svgEl('g', { id:'fret12FadeG-'+svgNode.id, 'pointer-events':'none' });
     const defs = svgEl('defs', {});
     const grad = svgEl('linearGradient', { id:'fret12Fade-'+svgNode.id, gradientUnits:'userSpaceOnUse', x1:x0, y1:0, x2:x0+70, y2:0 });
-    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#131b2e', 'stop-opacity':0.15 }));
-    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#131b2e', 'stop-opacity':0.4 }));
+    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#0e1730', 'stop-opacity':0.15 }));
+    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#0e1730', 'stop-opacity':0.4 }));
     defs.appendChild(grad);
     g.appendChild(defs);
     g.appendChild(svgEl('rect', { x:x0, y:-400, width:400, height:2400, fill:'url(#fret12Fade-'+svgNode.id+')' }));
@@ -2076,9 +2089,7 @@ registerProcessor('fbt-nam', N);
 
     // ---- gradient defs ----
     const defs = svgEl('defs', {});
-    defs.appendChild(gradientStops(svgEl('linearGradient', { id:'woodGrad', x1:'0%', y1:'0%', x2:'100%', y2:'0%' }), [
-      [0,'#4a3024'], [22,'#3b251b'], [48,'#4e3527'], [72,'#38231a'], [100,'#4a3024']
-    ]));
+    defs.appendChild(gradientStops(svgEl('linearGradient', { id:'woodGrad', x1:'0%', y1:'0%', x2:'100%', y2:'0%' }), BOARD.pal().wood.map(function(c,i){ return [[0,22,48,72,100][i], c]; })));
     defs.appendChild(gradientStops(svgEl('radialGradient', { id:'pegGrad', cx:'35%', cy:'32%', r:'70%' }), [
       [0,'#f6f6f6'], [55,'#b9b9bd'], [100,'#57575b']
     ]));
@@ -2091,12 +2102,12 @@ registerProcessor('fbt-nam', N);
       + `L ${HEAD_TIP_X} ${bottomHeadY-CAP_R} `
       + `A ${CAP_R} ${CAP_R} 0 0 0 ${HEAD_TIP_X+CAP_R} ${bottomHeadY} `
       + `L ${NUT_X} ${neckBottom} Z`;
-    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#woodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
+    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#woodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
 
     // ---- neck (fretboard) - widens toward the body like a real neck ----
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
       + `L ${RIGHT_EDGE} ${bottomYAt(RIGHT_EDGE)} L ${NUT_X} ${bottomYAt(NUT_X)} Z`;
-    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#woodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
+    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#woodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
 
     // subtle wood grain streaks, following the taper
     for(let i=0;i<5;i++){
@@ -2106,19 +2117,19 @@ registerProcessor('fbt-nam', N);
       const midX = (NUT_X+RIGHT_EDGE)/2, midY = (startY+endY)/2 + (i%2?4:-4);
       svg.appendChild(svgEl('path', {
         d:`M ${NUT_X} ${startY} Q ${midX} ${midY} ${RIGHT_EDGE} ${endY}`,
-        stroke:'rgba(255,255,255,0.05)', 'stroke-width':1, fill:'none'
+        stroke:BOARD.pal().grain, 'stroke-width':1, fill:'none'
       }));
     }
 
     // fret markers (plain black position dots)
     const singleFrets = [3,5,7,9];
     singleFrets.forEach(f=>{
-      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
+      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:BOARD.pal().dot, 'fill-opacity':BOARD.pal().dotOp, stroke:BOARD.pal().dotStroke||'none', 'stroke-width':0.5 }));
     });
     const x12 = cellCenterX(12);
     const dot12Offset = STRING_GAP*1.35 * (halfWidthAt(x12)/nutHalf);
     [centerY-dot12Offset, centerY+dot12Offset].forEach(y=>{
-      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
+      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:BOARD.pal().dot, 'fill-opacity':BOARD.pal().dotOp, stroke:BOARD.pal().dotStroke||'none', 'stroke-width':0.5 }));
     });
 
     // fret wires (metallic double-stroke), spanning the tapered width at each fret's x
@@ -2146,8 +2157,8 @@ registerProcessor('fbt-nam', N);
       const stringY = stringYAt(row, NUT_X);
       const dim = filter[s] ? 1 : 0.28;
       const thickness = 1.4 + row*0.55;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#7d8397', 'stroke-width':thickness, opacity:dim }));
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#f4f6fb', 'stroke-width':thickness*0.45, opacity:0.8*dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:BOARD.pal().str, 'stroke-width':thickness, opacity:dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:BOARD.pal().hi, 'stroke-width':thickness*0.45, opacity:BOARD.pal().hiOp*dim }));
       svg.appendChild(svgEl('line', { x1:pegX, y1:edgeY, x2:pegX, y2:btnY, stroke:'#8a8a8e', 'stroke-width':3, opacity:dim }));
       svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#pegGrad)', stroke:'#3a3a3e', 'stroke-width':1, opacity:dim }));
     }
@@ -2158,8 +2169,8 @@ registerProcessor('fbt-nam', N);
       const y1 = stringYAt(row, NUT_X), y2 = stringYAt(row, RIGHT_EDGE);
       const thickness = 1.4 + row*0.55;
       const dim = filter[s] ? 1 : 0.28;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#7d8397', 'stroke-width':thickness, 'stroke-linecap':'round', opacity:dim }));
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#f4f6fb', 'stroke-width':thickness*0.45, 'stroke-linecap':'round', opacity:0.8*dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:BOARD.pal().str, 'stroke-width':thickness, 'stroke-linecap':'round', opacity:dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:BOARD.pal().hi, 'stroke-width':thickness*0.45, 'stroke-linecap':'round', opacity:BOARD.pal().hiOp*dim }));
     }
 
     // fret number labels, following each fret's own board edge
@@ -4281,6 +4292,7 @@ registerProcessor('fbt-nam', N);
   }
 
   function render(){ renderBase(); addFret12Fade(svg); }
+  window.addEventListener('fbt-board', ()=> render());
 
   // 11フレットより右（12フレット目）を、背景色を重ねて薄く見せる。タップは邪魔しない。
   function addFret12Fade(svgNode){
@@ -4290,8 +4302,8 @@ registerProcessor('fbt-nam', N);
     const g = svgEl('g', { id:'fret12FadeG-'+svgNode.id, 'pointer-events':'none' });
     const defs = svgEl('defs', {});
     const grad = svgEl('linearGradient', { id:'fret12Fade-'+svgNode.id, gradientUnits:'userSpaceOnUse', x1:x0, y1:0, x2:x0+70, y2:0 });
-    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#131b2e', 'stop-opacity':0.15 }));
-    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#131b2e', 'stop-opacity':0.4 }));
+    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#0e1730', 'stop-opacity':0.15 }));
+    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#0e1730', 'stop-opacity':0.4 }));
     defs.appendChild(grad);
     g.appendChild(defs);
     g.appendChild(svgEl('rect', { x:x0, y:-400, width:400, height:2400, fill:'url(#fret12Fade-'+svgNode.id+')' }));
@@ -4339,9 +4351,7 @@ registerProcessor('fbt-nam', N);
     }
 
     const defs = svgEl('defs', {});
-    defs.appendChild(gradientStops(svgEl('linearGradient', { id:'chordWoodGrad', x1:'0%', y1:'0%', x2:'100%', y2:'0%' }), [
-      [0,'#4a3024'], [22,'#3b251b'], [48,'#4e3527'], [72,'#38231a'], [100,'#4a3024']
-    ]));
+    defs.appendChild(gradientStops(svgEl('linearGradient', { id:'chordWoodGrad', x1:'0%', y1:'0%', x2:'100%', y2:'0%' }), BOARD.pal().wood.map(function(c,i){ return [[0,22,48,72,100][i], c]; })));
     defs.appendChild(gradientStops(svgEl('radialGradient', { id:'chordPegGrad', cx:'35%', cy:'32%', r:'70%' }), [
       [0,'#f6f6f6'], [55,'#b9b9bd'], [100,'#57575b']
     ]));
@@ -4353,11 +4363,11 @@ registerProcessor('fbt-nam', N);
       + `L ${HEAD_TIP_X} ${bottomHeadY-CAP_R} `
       + `A ${CAP_R} ${CAP_R} 0 0 0 ${HEAD_TIP_X+CAP_R} ${bottomHeadY} `
       + `L ${NUT_X} ${neckBottom} Z`;
-    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#chordWoodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
+    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#chordWoodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
 
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
       + `L ${RIGHT_EDGE} ${bottomYAt(RIGHT_EDGE)} L ${NUT_X} ${bottomYAt(NUT_X)} Z`;
-    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#chordWoodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
+    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#chordWoodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
 
     for(let i=0;i<5;i++){
       const frac = (i+0.5)/5;
@@ -4366,18 +4376,18 @@ registerProcessor('fbt-nam', N);
       const midX = (NUT_X+RIGHT_EDGE)/2, midY = (startY+endY)/2 + (i%2?4:-4);
       svg.appendChild(svgEl('path', {
         d:`M ${NUT_X} ${startY} Q ${midX} ${midY} ${RIGHT_EDGE} ${endY}`,
-        stroke:'rgba(255,255,255,0.05)', 'stroke-width':1, fill:'none'
+        stroke:BOARD.pal().grain, 'stroke-width':1, fill:'none'
       }));
     }
 
     const singleFrets = [3,5,7,9];
     singleFrets.forEach(f=>{
-      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
+      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:BOARD.pal().dot, 'fill-opacity':BOARD.pal().dotOp, stroke:BOARD.pal().dotStroke||'none', 'stroke-width':0.5 }));
     });
     const x12 = cellCenterX(12);
     const dot12Offset = STRING_GAP*1.35 * (halfWidthAt(x12)/nutHalf);
     [centerY-dot12Offset, centerY+dot12Offset].forEach(y=>{
-      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
+      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:BOARD.pal().dot, 'fill-opacity':BOARD.pal().dotOp, stroke:BOARD.pal().dotStroke||'none', 'stroke-width':0.5 }));
     });
 
     for(let f=1; f<=12; f++){
@@ -4399,7 +4409,7 @@ registerProcessor('fbt-nam', N);
       const btnY = edgeY - PEG_POST_LEN;
       const stringY = stringYAt(row, NUT_X);
       const thickness = 1.4 + row*0.55;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#7d8397', 'stroke-width':thickness }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:BOARD.pal().str, 'stroke-width':thickness }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#eee', 'stroke-width':thickness*0.4, opacity:0.6 }));
       svg.appendChild(svgEl('line', { x1:pegX, y1:edgeY, x2:pegX, y2:btnY, stroke:'#8a8a8e', 'stroke-width':3 }));
       svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#chordPegGrad)', stroke:'#3a3a3e', 'stroke-width':1 }));
@@ -4408,7 +4418,7 @@ registerProcessor('fbt-nam', N);
     for(let row=0; row<n; row++){
       const y1 = stringYAt(row, NUT_X), y2 = stringYAt(row, RIGHT_EDGE);
       const thickness = 1.4 + row*0.55;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#7d8397', 'stroke-width':thickness, 'stroke-linecap':'round' }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:BOARD.pal().str, 'stroke-width':thickness, 'stroke-linecap':'round' }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#eee', 'stroke-width':thickness*0.4, 'stroke-linecap':'round', opacity:0.6 }));
     }
 
