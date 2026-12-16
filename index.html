@@ -71,6 +71,11 @@
     '言語':'Language',
     // --- dynamic ---
     '🎤 実機モード':'🎤 Guitar mode',
+    '指定の音名を、実際のギターで弾いてください。出題範囲内の、すべての高さを見つけましょう':'Play this note on your guitar. Find every pitch of it within the range',
+    'この高さはもう見つけています':'Already found',
+    '出題範囲外の高さです':'Outside the question range',
+    '✔ 見つけました':'✔ Found it',
+    '❌ 不正解… 違う音を弾きました。':'❌ Wrong… You played a different note.',
     '青い印の位置を、実際のギターで弾いてください':'Play the marked position on your guitar',
     '🎤 マイクの準備中…':'🎤 Getting the microphone ready…',
     '🎤 弾いてみましょう':'🎤 Go ahead and play',
@@ -709,6 +714,7 @@
           <li><b>基本</b>：指板に出る青い印のポジションの音名を、選択肢から答えます。答えたあと、同じ音名の全ポジションが表示されます。</li>
           <li><b>🔄 逆引きモード</b>：音名が出るので、指板上でその音のポジションを<b>すべて</b>タップします。違う位置をタップすると不正解です。わからないときは「ギブアップ」を押します。</li>
           <li><b>🎤 実機モード</b>：マイクで実際のギターの音を聞き取ります。青い印の位置を弾くと、合っているか自動で判定します（単音のみ）。静かな場所で、チューニングを合わせてから使ってください。マイクの使用許可が必要です。</li>
+          <li>「🔄 逆引きモード」と「🎤 実機モード」を<b>両方オン</b>にすると、音名が出るので、その音をギターで弾いていきます。出題範囲内の、その音のすべての高さを弾けたら正解です。マイクでは弦までは区別できないため、同じ高さのポジション（例：6弦5フレットと5弦開放）は、1回弾けばまとめて見つかったことになります。違う音を弾くと不正解です。</li>
           <li><b>カスタム／チャレンジ</b>：上のボタンで切り替えます（下の項目を参照）。</li>
           <li><b>設定</b>：楽器（ギター6・7弦、ベース4・5弦）、ナチュラル音のみ、五線譜の表示、回答制限時間、チューニング編集ができます。</li>
           <li>設定を変えると、いったん停止します。「スタート」を押すと再開します。</li>
@@ -774,6 +780,7 @@
           <li><b>Basics</b>: Name the note at the blue marker on the fretboard by choosing from the answers. After you answer, every position of that note is highlighted.</li>
           <li><b>🔄 Reverse mode</b>: A note name is shown. Tap <b>all</b> of its positions on the fretboard. Tapping a wrong position counts as a miss. Press “give up” if you are stuck.</li>
           <li><b>🎤 Guitar mode</b>: Uses the microphone to listen to your real guitar. Play the marked position and the app checks it automatically (single notes only). Use it in a quiet place with your guitar in tune. Microphone permission is required.</li>
+          <li>Turn on <b>both</b> “🔄 Reverse mode” and “🎤 Guitar mode”: a note name is shown and you play it on your guitar. Play every pitch of that note within the range to get it right. The microphone cannot tell which string you used, so positions with the same pitch (e.g. 6th string 5th fret and 5th string open) are found together with one note. Playing a different note counts as a miss.</li>
           <li><b>Custom / Challenge</b>: Switch with the buttons at the top (see below).</li>
           <li><b>Settings</b>: Instrument (guitar 6/7 strings, bass 4/5 strings), natural notes only, showing the staff, answer time limit and tuning editor.</li>
           <li>Changing a setting pauses the quiz. Press “Start” to resume.</li>
@@ -985,7 +992,8 @@
     pc: null,
     targets: [],      // [{s,f}]
     found: new Set(), // "s-f" keys already tapped correctly
-    wrongPos: null     // {s,f} of an incorrect tap, if any
+    wrongPos: null,    // {s,f} of an incorrect tap, if any
+    pitchMap: {}       // 実機モード用: MIDI番号 → ["s-f", ...]
   };
 
   const answerTimer = { intervalId: null };
@@ -1305,7 +1313,18 @@
     feedbackEl.classList.add('hidden');
     nextBtn.classList.add('hidden');
     giveUpBtn.style.display = '';
-    questionText.textContent = t('指板上で、この音のポジションをすべてタップしてください');
+    if(state.micMode){
+      // 高さ(MIDI)ごとに対象ポジションをまとめる
+      reverseState.pitchMap = {};
+      q.targets.forEach(tg=>{
+        const m = targetMidiOf({ s:tg.s, f:tg.f });
+        (reverseState.pitchMap[m] = reverseState.pitchMap[m] || []).push(tg.s+'-'+tg.f);
+      });
+      questionText.textContent = t('指定の音名を、実際のギターで弾いてください。出題範囲内の、すべての高さを見つけましょう');
+      micResetForQuestion();
+    }else{
+      questionText.textContent = t('指板上で、この音のポジションをすべてタップしてください');
+    }
     updateReversePromptUI();
     renderFretboard();
     startAnswerTimer();
@@ -1605,9 +1624,9 @@
               fill: isFound ? 'rgba(62,207,107,0.85)' : 'rgba(255,255,255,0.1)',
               stroke: isFound ? '#1c6b34' : 'rgba(255,255,255,0.5)',
               'stroke-width': isFound ? 1.5 : 1.2,
-              style: 'cursor:pointer;'
+              style: state.micMode ? 'pointer-events:none;' : 'cursor:pointer;'
             });
-            circle.addEventListener('click', ()=> onTapPosition(s, f));
+            if(!state.micMode) circle.addEventListener('click', ()=> onTapPosition(s, f));
             svg.appendChild(circle);
           }
         }
@@ -1916,7 +1935,7 @@
 
   // ---------- reverse mode: tap every matching position ----------
   function onTapPosition(s, f){
-    if(state.answered || !state.reverseMode || state.idle) return;
+    if(state.answered || !state.reverseMode || state.idle || state.micMode) return;
     const key = s+'-'+f;
     const isTarget = reverseState.targets.some(t=> t.s===s && t.f===f);
 
@@ -2008,6 +2027,7 @@
     const found = reverseState.found.size;
     let msg;
     if(reason==='wrong-tap') msg = t('❌ 不正解… 違う位置をタップしました。');
+    else if(reason==='wrong-note') msg = t('❌ 不正解… 違う音を弾きました。');
     else if(reason==='timeout') msg = t('⏰ 時間切れ…');
     else msg = t('🏳️ ギブアップしました。');
     msg += t(' 正解は {note} の{total}箇所でした。({found}/{total} 発見)', { note:noteLabel(reverseState.pc), total, found });
@@ -2243,7 +2263,7 @@
 
   function micResetForQuestion(){
     mic.heard = false; mic.stableMidi = null; mic.stableCount = 0;
-    if(state.current){
+    {
       // 出題範囲の最低音から検出下限を決める（開放弦より少し下まで）
       const strings = getCurrentTuning();
       const filter = getStringFilter();
@@ -2300,7 +2320,8 @@
     // 新しく弾いた音（オンセット）だけを判定する。前の音の余韻は無視する。
     const onset = rms > MIC_RMS_GATE && rms > mic.slowEnv*1.8;
     mic.slowEnv = mic.slowEnv*0.9 + rms*0.1;
-    if(!state.micMode || state.answered || state.idle || !state.current) return;
+    const hasQuestion = state.reverseMode ? reverseState.targets.length>0 : !!state.current;
+    if(!state.micMode || state.answered || state.idle || !hasQuestion) return;
     if(onset){
       mic.heard = true; mic.onsetAt = Date.now();
       mic.stableMidi = null; mic.stableCount = 0;
@@ -2317,6 +2338,7 @@
     if(Math.abs(cents) > MIC_CENTS_MAX){ mic.stableMidi = null; mic.stableCount = 0; return; }
 
     if(midi === mic.stableMidi) mic.stableCount++; else { mic.stableMidi = midi; mic.stableCount = 1; }
+    if(state.reverseMode){ handleReverseMic(midi, cents); return; }
     const target = targetMidiOf(state.current);
     const sameName = ((midi%12)+12)%12 === ((target%12)+12)%12;
     micStatusSet(t('♪ {note}（{cents}セント）', { note: midiName(midi), cents: (cents>0?'+':'')+cents })
@@ -2326,6 +2348,35 @@
       onAnswer(state.current.pc, null);                 // 正解
     }else if(!sameName && mic.stableCount >= MIC_STABLE_WRONG){
       onAnswer(CHROMATIC[((midi%12)+12)%12], null);     // 不正解（違う音名が続いた）
+    }
+  }
+
+
+  // 逆引き＋実機: 音名が出る → 出題範囲内のその音の「高さ」をすべて弾く。
+  // マイクでは弦までは分からないので、同じ高さのポジションはまとめて「見つけた」扱いにする。
+  function handleReverseMic(midi, cents){
+    const pc = CHROMATIC[((midi%12)+12)%12];
+    const centsText = (cents>0?'+':'')+cents;
+    let sub = '';
+    if(pc === reverseState.pc){
+      const keys = reverseState.pitchMap[midi];
+      if(!keys){
+        sub = t('出題範囲外の高さです');
+      }else if(keys.every(k=> reverseState.found.has(k))){
+        sub = t('この高さはもう見つけています');
+      }else if(mic.stableCount >= MIC_STABLE_OK){
+        keys.forEach(k=> reverseState.found.add(k));
+        mic.heard = false;                       // 次の音は新しく弾いてもらう
+        updateReversePromptUI();
+        micStatusSet(t('♪ {note}（{cents}セント）', { note: midiName(midi), cents:centsText }) + `<span class="sub">${t('✔ 見つけました')}</span>`);
+        if(reverseState.found.size === reverseState.targets.length) completeReverseQuestion();
+        else renderFretboard();
+        return;
+      }
+    }
+    micStatusSet(t('♪ {note}（{cents}セント）', { note: midiName(midi), cents:centsText }) + (sub ? `<span class="sub">${sub}</span>` : ''));
+    if(pc !== reverseState.pc && mic.stableCount >= MIC_STABLE_WRONG){
+      failReverseQuestion('wrong-note');
     }
   }
 
@@ -2340,7 +2391,6 @@
         return;
       }
       state.micMode = true;
-      state.reverseMode = false;
     }else{
       state.micMode = false;
       stopMic();
@@ -2437,7 +2487,6 @@
 
   reverseModeBtn.addEventListener('click', ()=>{
     state.reverseMode = !state.reverseMode;
-    if(state.reverseMode && state.micMode){ state.micMode = false; stopMic(); }
     updateModeUI();
     showIdleState();
   });
