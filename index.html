@@ -76,6 +76,14 @@
     '自動で次の問題へ':'Auto-advance',
     '秒後':'s',
     '📂 NAMを読み込む':'📂 Load NAM',
+    '— NAMを選択 —':'— Select NAM —',
+    '保存済みのNAM「{n}」を削除しますか？':'Delete saved NAM "{n}"?',
+    'ノイズゲート':'Noise gate',
+    'ストンプ（TS / BLUES）':'Stomp (TS / BLUES)',
+    'アンプ（TUBE 50）':'Amp (TUBE 50)',
+    'NAMローダー':'NAM loader',
+    'モジュレーション':'Modulation',
+    'ディレイ':'Delay',
     '内蔵アンプ':'Built-in amp',
     'NAMモデルを読み込めませんでした':'Could not load the NAM model',
     'サンプルレートがモデル({r}Hz)と異なります。音が変わる場合があります。':'Sample rate differs from the model ({r} Hz); the sound may change.',
@@ -520,6 +528,22 @@
   .nam-row button{ font-size:10px; letter-spacing:.06em; padding:4px 8px; border-radius:4px; border:1px solid #555; background:#2b2b2b; color:#ccc; cursor:pointer; }
   .nam-row button.on{ background:#e8c872; color:#1a1a1a; border-color:#e8c872; }
   .nam-row button:disabled{ opacity:.4; }
+  .rack-list{ display:flex; flex-direction:column; gap:6px; }
+  .nam-row select{ flex:1; min-width:0; max-width:100%; font-size:12px; padding:5px 6px; background:#2b2b2b; color:#e9dfc4; border:1px solid #555; border-radius:4px; }
+  .nam-info{ font-size:11px; color:#bbb; margin:0 0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mod-opts .mv{ padding:3px 6px; font-size:9px; }
+  .mod-opts .mv:disabled{ opacity:.3; cursor:default; }
+  .mod-opts .mod-del{ padding:3px 7px; font-size:11px; border-color:#7a3a3a; color:#e8a0a0; }
+  .mod-opts .mod-del:hover{ background:#7a3a3a; color:#fff; }
+  .rack-add{ position:relative; align-self:flex-start; }
+  .rack-add > button{ font-size:12px; letter-spacing:.1em; padding:7px 14px; border-radius:6px; border:1px dashed #888; background:transparent; color:#e8c872; cursor:pointer; }
+  .rack-add-menu{ display:none; position:absolute; bottom:110%; left:0; z-index:20; min-width:240px; background:#1d1d22; border:1px solid #555; border-radius:8px; padding:6px; box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  .rack-add-menu.open{ display:flex; flex-direction:column; gap:3px; }
+  .rack-add-menu button{ display:flex; align-items:center; gap:8px; text-align:left; background:transparent; border:0; color:#e9dfc4; padding:7px 8px; border-radius:5px; cursor:pointer; font-size:12px; }
+  .rack-add-menu button:hover{ background:#2c2c34; }
+  .rack-add-menu i{ width:10px; height:10px; border-radius:50%; flex:none; }
+  .rack-add-menu b{ letter-spacing:.1em; font-size:11px; min-width:96px; }
+  .rack-add-menu span{ color:#aaa; font-size:11px; }
   #namName{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:60%; }
   .gvol-wrap{ display:inline-flex; align-items:center; gap:6px; margin-left:6px; font-size:13px; }
   .gvol-wrap.hidden{ display:none; }
@@ -911,52 +935,10 @@ registerProcessor('fbt-nam', N);
   </section>
 
   <section id="ampPanel" class="amp-panel hidden">
-    <div class="rack-mod" data-mod="gate">
-      <div class="mod-head"><span class="mod-title">NOISE GATE</span>
-        <div class="mod-opts"><button type="button" class="mod-pw" data-pw="gate" aria-label="Noise gate on/off"></button></div></div>
-      <div class="amp-knobs" data-knobs="gate" style="--cols:2"></div>
-    </div>
-    <div class="rack-mod" data-mod="stomp">
-      <div class="mod-head"><span class="mod-title">STOMP</span>
-        <div class="mod-opts" id="ampPedals">
-          <button type="button" data-ped="off">OFF</button>
-          <button type="button" data-ped="ts">TS</button>
-          <button type="button" data-ped="bd">BLUES</button>
-        </div></div>
-      <div class="amp-knobs" data-knobs="stomp" style="--cols:3"></div>
-    </div>
-    <div class="rack-mod" data-mod="amp">
-      <div class="mod-head">
-        <div class="amp-brand">FRETBOARD <span>TUBE 50</span></div>
-        <div class="mod-opts" id="ampPresets">
-          <button type="button" data-p="clean">CLEAN</button>
-          <button type="button" data-p="crunch">CRUNCH</button>
-          <button type="button" data-p="lead">LEAD</button>
-          <div class="amp-lamp" style="margin-left:4px"></div>
-        </div>
-      </div>
-      <div class="nam-row">
-        <button id="namLoadBtn" type="button">📂 NAMを読み込む</button>
-        <button id="namToggleBtn" type="button" disabled>NAM</button>
-        <span id="namName">内蔵アンプ</span>
-        <input type="file" id="namFile" accept=".nam,.json" hidden>
-      </div>
-      <div class="amp-knobs" data-knobs="amp" style="--cols:6"></div>
-    </div>
-    <div class="rack-mod" data-mod="mod">
-      <div class="mod-head"><span class="mod-title">MODULATION</span>
-        <div class="mod-opts" id="ampModTypes">
-          <button type="button" data-mt="chorus">CHORUS</button>
-          <button type="button" data-mt="flanger">FLANGER</button>
-          <button type="button" data-mt="phaser">PHASER</button>
-          <button type="button" class="mod-pw" data-pw="mod" aria-label="Modulation on/off"></button>
-        </div></div>
-      <div class="amp-knobs" data-knobs="mod" style="--cols:3"></div>
-    </div>
-    <div class="rack-mod" data-mod="delay">
-      <div class="mod-head"><span class="mod-title">DELAY</span>
-        <div class="mod-opts"><button type="button" class="mod-pw" data-pw="delay" aria-label="Delay on/off"></button></div></div>
-      <div class="amp-knobs" data-knobs="delay" style="--cols:4"></div>
+    <div id="rackList" class="rack-list"></div>
+    <div class="rack-add">
+      <button id="rackAddBtn" type="button">＋ ADD</button>
+      <div id="rackAddMenu" class="rack-add-menu"></div>
     </div>
     <div class="amp-note">イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）</div>
   </section>
@@ -2701,7 +2683,7 @@ registerProcessor('fbt-nam', N);
     }
   }
 
-  // ---------- アンプ / エフェクトラック ----------
+  // ---------- ラック（モジュール式のアンプ / エフェクト） ----------
   const ampBtn = document.getElementById('ampBtn');
   const ampPanel = document.getElementById('ampPanel');
   const ampFoldBtn = document.getElementById('ampFoldBtn');
@@ -2709,50 +2691,32 @@ registerProcessor('fbt-nam', N);
   const gvolWrap = document.getElementById('gvolWrap');
   const tunerBtn = document.getElementById('tunerBtn');
   const tunerPanel = document.getElementById('tunerPanel');
+  const rackListEl = document.getElementById('rackList');
+  const rackAddBtn = document.getElementById('rackAddBtn');
+  const rackAddMenu = document.getElementById('rackAddMenu');
   const PC_MQ = window.matchMedia('(min-width: 1100px)');
-  const amp = { on:false, nodes:null };
+  const amp = { on:false, rts:[], vol:null, head:null };
   const tuner = { on:false, timer:null, lastAt:0, cents:0 };
-  const KNOBS = {
-    gate :[['gate','THRESH'],['grel','RELEASE']],
-    stomp:[['pdrive','DRIVE'],['ptone','TONE'],['plevel','LEVEL']],
-    amp  :[['gain','GAIN'],['bass','BASS'],['mid','MID'],['treble','TREBLE'],['reverb','REVERB'],['master','MASTER']],
-    mod  :[['mrate','RATE'],['mdepth','DEPTH'],['mmix','MIX']],
-    delay:[['dtime','TIME'],['dfb','FEEDBACK'],['dtone','TONE'],['dmix','MIX']]
-  };
-  const AMP_PRESETS = {
-    clean :{gain:.15,bass:.55,mid:.5,treble:.6,reverb:.35,master:.5},
-    crunch:{gain:.5, bass:.5, mid:.6,treble:.55,reverb:.25,master:.5},
-    lead  :{gain:.85,bass:.45,mid:.7,treble:.5, reverb:.3, master:.45}
-  };
-  let ampVals = Object.assign({
-    pdrive:.5, ptone:.5, plevel:.5, gate:.25, grel:.5,
-    mrate:.35, mdepth:.5, mmix:.5, dtime:.4, dfb:.35, dtone:.6, dmix:.3, gvol:.7
-  }, AMP_PRESETS.crunch);
-  let namWanted = false;
-  let ampPreset = 'crunch', ampPedal = 'off', ampModType = 'chorus';
-  const pw = { gate:true, mod:false, delay:false };
-  try{
-    const sv = JSON.parse(localStorage.getItem('fbt_amp')||'null');
-    if(sv && sv.vals){
-      ampVals = Object.assign(ampVals, sv.vals); ampPreset = sv.preset || null;
-      if(sv.pedal) ampPedal = sv.pedal;
-      if(sv.modType) ampModType = sv.modType;
-      if(sv.pw) Object.assign(pw, sv.pw);
-      if(sv.nam) namWanted = true;
-    }
-  }catch(e){}
-  function ampSave(){ try{ localStorage.setItem('fbt_amp', JSON.stringify({vals:ampVals, preset:ampPreset, pedal:ampPedal, modType:ampModType, pw, nam:nam.on})); }catch(e){} }
 
-  function driveCurve(k){
-    const n = 2048, c = new Float32Array(n);
-    for(let i=0;i<n;i++){ const x = i*2/n-1; c[i] = Math.tanh(x*k + 0.12*k*x*x*(x>0?1:0)) / Math.tanh(k); }
-    return c;
+  const WORKLET_SRC = document.getElementById('workletSrc').textContent;
+  const WASM_B64 = 'AGFzbQEAAAABCQFgBX9/f39/AAIMAQNlbnYDbWVtAgABAwIBAAcGAQJtdgAACpQBAZEBAgJ/AXsDQP0MAAAAAAAAAAAAAAAAAAAAACEHIAEhBiAEIQUCQANAIAVFDQEgByAA/QAEACAG/QAEAP3mAf3kASEHIABBEGohACAGQRBqIQYgBUEBayEFDAALCyACIAIqAgAgB/0fACAH/R8BkiAH/R8CIAf9HwOSkpI4AgAgAkEEaiECIANBAWshAyADDQALCw==';
+  const WASM_BYTES = Uint8Array.from(atob(WASM_B64), ch=> ch.charCodeAt(0));
+  async function ensureWorklets(c){
+    if(c.__fbtWL) return true;
+    try{
+      if(!c.audioWorklet) throw 0;
+      const url = URL.createObjectURL(new Blob([WORKLET_SRC], {type:'application/javascript'}));
+      await c.audioWorklet.addModule(url);
+      c.__fbtWL = true;
+    }catch(e){ c.__fbtWL = false; }
+    return !!c.__fbtWL;
   }
   function shaperCurve(fn){
     const n = 2048, c = new Float32Array(n);
     for(let i=0;i<n;i++) c[i] = fn(i*2/n-1);
     return c;
   }
+  const driveCurve = k => shaperCurve(x=> Math.tanh(x*k + 0.12*k*x*x*(x>0?1:0)) / Math.tanh(k));
   function makeImpulse(ctx){
     const len = Math.floor(ctx.sampleRate*1.6), buf = ctx.createBuffer(2, len, ctx.sampleRate);
     for(let ch=0; ch<2; ch++){
@@ -2761,257 +2725,72 @@ registerProcessor('fbt-nam', N);
     }
     return buf;
   }
+  const tsCurve = () => shaperCurve(x=> Math.tanh(x*1.6)/Math.tanh(1.6));
+  const bdCurve = () => shaperCurve(x=> x>0 ? Math.tanh(x*2.2)/Math.tanh(2.2) : Math.tanh(x*3.2)/Math.tanh(3.2)*0.92);
 
-  // ノイズゲート（AudioWorklet）
-  const WORKLET_SRC = document.getElementById('workletSrc').textContent;
-  const WASM_B64 = 'AGFzbQEAAAABCQFgBX9/f39/AAIMAQNlbnYDbWVtAgABAwIBAAcGAQJtdgAACpQBAZEBAgJ/AXsDQP0MAAAAAAAAAAAAAAAAAAAAACEHIAEhBiAEIQUCQANAIAVFDQEgByAA/QAEACAG/QAEAP3mAf3kASEHIABBEGohACAGQRBqIQYgBUEBayEFDAALCyACIAIqAgAgB/0fACAH/R8BkiAH/R8CIAf9HwOSkpI4AgAgAkEEaiECIANBAWshAyADDQALCw==';
-  const WASM_BYTES = Uint8Array.from(atob(WASM_B64), ch=> ch.charCodeAt(0));
-  async function makeGate(c){
+  // ---- モジュール定義 ----
+  const AMP_PRESETS = {
+    clean :{gain:.15,bass:.55,mid:.5,treble:.6,reverb:.35,master:.5},
+    crunch:{gain:.5, bass:.5, mid:.6,treble:.55,reverb:.25,master:.5},
+    lead  :{gain:.85,bass:.45,mid:.7,treble:.5, reverb:.3, master:.45}
+  };
+  const MODS = {
+    gate :{ title:'NOISE GATE', sub:'ノイズゲート', color:'#4aa3df', cols:2, knobs:[['gate','THRESH',.25],['grel','RELEASE',.5]], x:{} },
+    stomp:{ title:'STOMP', sub:'ストンプ（TS / BLUES）', color:'#7fcf6a', cols:3, knobs:[['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], x:{kind:'ts'} },
+    amp  :{ title:'AMP', sub:'アンプ（TUBE 50）', color:'#e8c872', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch'} },
+    nam  :{ title:'NAM LOADER', sub:'NAMローダー', color:'#ff7a7a', cols:2, knobs:[['ngain','INPUT',.5],['nlevel','LEVEL',.5]], x:{modelId:null} },
+    mod  :{ title:'MODULATION', sub:'モジュレーション', color:'#b07be0', cols:3, knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mmix','MIX',.5]], x:{kind:'chorus'} },
+    delay:{ title:'DELAY', sub:'ディレイ', color:'#f0914a', cols:4, knobs:[['dtime','TIME',.4],['dfb','FEEDBACK',.35],['dtone','TONE',.6],['dmix','MIX',.3]], x:{} }
+  };
+  let rackSeq = 0;
+  function newInst(type, on){
+    const d = MODS[type], p = {};
+    d.knobs.forEach(([k,,v])=> p[k] = v);
+    return { id:'m'+(++rackSeq), type, on: on !== false, p, x: Object.assign({}, d.x) };
+  }
+  let rack = [], gvol = 0.7;
+  function defaultRack(){
+    return [newInst('gate'), newInst('stomp', false), newInst('amp'), newInst('mod', false), newInst('delay', false)];
+  }
+  (function rackLoad(){
     try{
-      if(!c.audioWorklet) throw 0;
-      const url = URL.createObjectURL(new Blob([WORKLET_SRC], {type:'application/javascript'}));
-      await c.audioWorklet.addModule(url);
-      c.__fbtWL = true;
-      return new AudioWorkletNode(c, 'fbt-gate', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1] });
-    }catch(e){
-      return c.createGain();   // 非対応環境ではゲートなし
-    }
-  }
-
-  // ストンプ: TS系 / ブルース系
-  function clearSub(n, key, inKey){
-    try{ n[inKey].disconnect(); }catch(e){}
-    (n[key+'Nodes']||[]).forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} });
-    n[key+'Nodes'] = []; n[key] = null;
-  }
-  function pedalBuild(){
-    const n = amp.nodes, c = mic.ctx;
-    clearSub(n, 'ped', 'pedIn');
-    if(ampPedal === 'off'){ n.pedIn.connect(n.pedOut); return; }
-    const p = {}; n.ped = p;
-    p.lo = c.createBiquadFilter(); p.lo.type='lowpass';
-    p.hi = c.createBiquadFilter(); p.hi.type='highpass';
-    p.hiG = c.createGain(); p.sum = c.createGain();
-    p.shaper = c.createWaveShaper(); p.shaper.oversample = '4x';
-    p.tone = c.createBiquadFilter(); p.tone.type='lowpass'; p.tone.Q.value = 0.6;
-    p.lvl = c.createGain();
-    if(ampPedal === 'ts'){
-      p.lo.frequency.value = 720; p.hi.frequency.value = 720;
-      p.shaper.curve = shaperCurve(x=> Math.tanh(x*1.6)/Math.tanh(1.6));
-    }else{
-      p.lo.frequency.value = 160; p.hi.frequency.value = 160;
-      p.shaper.curve = shaperCurve(x=> x>0 ? Math.tanh(x*2.2)/Math.tanh(2.2) : Math.tanh(x*3.2)/Math.tanh(3.2)*0.92);
-    }
-    n.pedIn.connect(p.lo); n.pedIn.connect(p.hi);
-    p.lo.connect(p.sum); p.hi.connect(p.hiG); p.hiG.connect(p.sum);
-    p.sum.connect(p.shaper); p.shaper.connect(p.tone); p.tone.connect(p.lvl); p.lvl.connect(n.pedOut);
-    n.pedNodes = [p.lo,p.hi,p.hiG,p.sum,p.shaper,p.tone,p.lvl];
-    pedalApply();
-  }
-  function pedalApply(){
-    const n = amp.nodes; if(!n || !n.ped) return;
-    const p = n.ped, v = ampVals;
-    if(ampPedal === 'ts'){
-      p.hiG.gain.value = 1 + v.pdrive*45;
-      p.tone.frequency.value = 600 + v.ptone*v.ptone*7000;
-      p.lvl.gain.value = Math.pow(v.plevel,2)*1.6/(1 + v.pdrive*1.2);
-    }else{
-      p.hiG.gain.value = 1 + v.pdrive*70;
-      p.tone.frequency.value = 1200 + v.ptone*v.ptone*10000;
-      p.lvl.gain.value = Math.pow(v.plevel,2)*1.6/(1 + v.pdrive*1.8);
-    }
-  }
-
-  // モジュレーション: コーラス / フランジャー / フェイザー
-  function modBuild(){
-    const n = amp.nodes, c = mic.ctx;
-    clearSub(n, 'mod', 'modIn');
-    if(!pw.mod){ n.modIn.connect(n.modOut); return; }
-    const m = {}; n.mod = m;
-    m.dry = c.createGain(); m.wet = c.createGain();
-    m.lfo = c.createOscillator(); m.lfo.type = 'sine'; m.lfoG = c.createGain();
-    n.modIn.connect(m.dry); m.dry.connect(n.modOut); m.wet.connect(n.modOut);
-    const nodes = [m.dry, m.wet, m.lfo, m.lfoG];
-    m.lfo.connect(m.lfoG);
-    if(ampModType === 'phaser'){
-      m.aps = [];
-      let prev = n.modIn;
-      for(let i=0;i<4;i++){
-        const ap = c.createBiquadFilter(); ap.type = 'allpass'; ap.Q.value = 0.8; ap.frequency.value = 600;
-        m.lfoG.connect(ap.frequency); prev.connect(ap); prev = ap; m.aps.push(ap); nodes.push(ap);
+      const sv = JSON.parse(localStorage.getItem('fbt_rack')||'null');
+      if(sv && Array.isArray(sv.list)){
+        sv.list.forEach(r=>{
+          if(!MODS[r.type]) return;
+          const inst = newInst(r.type, r.on);
+          Object.assign(inst.p, r.p || {}); Object.assign(inst.x, r.x || {});
+          rack.push(inst);
+        });
+        if(typeof sv.gvol === 'number') gvol = sv.gvol;
+        return;
       }
-      prev.connect(m.wet);
-    }else{
-      m.dl = c.createDelay(0.05); nodes.push(m.dl);
-      m.lfoG.connect(m.dl.delayTime);
-      n.modIn.connect(m.dl); m.dl.connect(m.wet);
-      if(ampModType === 'flanger'){
-        m.fb = c.createGain(); m.fb.gain.value = 0.55; nodes.push(m.fb);
-        m.dl.connect(m.fb); m.fb.connect(m.dl);
+      // 旧バージョンの設定(fbt_amp)を引き継ぐ
+      const old = JSON.parse(localStorage.getItem('fbt_amp')||'null');
+      rack = defaultRack();
+      if(old && old.vals){
+        rack.forEach(inst=> Object.keys(inst.p).forEach(k=>{ if(typeof old.vals[k] === 'number') inst.p[k] = old.vals[k]; }));
+        if(typeof old.vals.gvol === 'number') gvol = old.vals.gvol;
+        const by = t=> rack.find(i=> i.type === t);
+        if(old.pedal && old.pedal !== 'off'){ by('stomp').on = true; by('stomp').x.kind = old.pedal; }
+        if(old.modType) by('mod').x.kind = old.modType;
+        if(old.pw){ by('gate').on = old.pw.gate !== false; by('mod').on = !!old.pw.mod; by('delay').on = !!old.pw.delay; }
+        by('amp').x.preset = old.preset || null;
       }
-    }
-    n.modNodes = nodes;
-    m.lfo.start();
-    modApply();
-  }
-  function modApply(){
-    const n = amp.nodes; if(!n || !n.mod) return;
-    const m = n.mod, v = ampVals;
-    const r = v.mrate*v.mrate;
-    if(ampModType === 'chorus'){
-      m.lfo.frequency.value = 0.15 + r*4;
-      m.dl.delayTime.value = 0.022; m.lfoG.gain.value = 0.0008 + v.mdepth*0.0042;
-      m.dry.gain.value = 1 - v.mmix*0.3; m.wet.gain.value = v.mmix;
-    }else if(ampModType === 'flanger'){
-      m.lfo.frequency.value = 0.05 + r*2;
-      m.dl.delayTime.value = 0.0045; m.lfoG.gain.value = 0.0004 + v.mdepth*0.0036;
-      m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
-    }else{
-      m.lfo.frequency.value = 0.1 + r*3;
-      m.aps.forEach(ap=>{ ap.frequency.value = 600; });
-      m.lfoG.gain.value = 80 + v.mdepth*520;
-      m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
-    }
+    }catch(e){ rack = defaultRack(); }
+    if(!rack.length) rack = defaultRack();
+  })();
+  let rackSaveTimer = null;
+  function rackSave(){
+    if(rackSaveTimer) return;
+    rackSaveTimer = setTimeout(()=>{
+      rackSaveTimer = null;
+      try{ localStorage.setItem('fbt_rack', JSON.stringify({ list: rack.map(i=>({type:i.type,on:i.on,p:i.p,x:i.x})), gvol })); }catch(e){}
+    }, 150);
   }
 
-  // ディレイ
-  function delayBuild(){
-    const n = amp.nodes, c = mic.ctx;
-    clearSub(n, 'del', 'delIn');
-    if(!pw.delay){ n.delIn.connect(n.delOut); return; }
-    const d = {}; n.del = d;
-    d.dry = c.createGain(); d.wet = c.createGain();
-    d.dl = c.createDelay(2); d.fb = c.createGain();
-    d.tone = c.createBiquadFilter(); d.tone.type = 'lowpass'; d.tone.Q.value = 0.5;
-    n.delIn.connect(d.dry); d.dry.connect(n.delOut);
-    n.delIn.connect(d.dl); d.dl.connect(d.wet); d.wet.connect(n.delOut);
-    d.dl.connect(d.tone); d.tone.connect(d.fb); d.fb.connect(d.dl);
-    n.delNodes = [d.dry,d.wet,d.dl,d.fb,d.tone];
-    delayApply(true);
-  }
-  function delayApply(first){
-    const n = amp.nodes; if(!n || !n.del) return;
-    const d = n.del, v = ampVals, now = mic.ctx.currentTime;
-    const time = 0.06*Math.pow(16, v.dtime);
-    if(first) d.dl.delayTime.value = time; else d.dl.delayTime.setTargetAtTime(time, now, 0.05);
-    d.fb.gain.value = v.dfb*0.85;
-    d.tone.frequency.value = 1200 + v.dtone*v.dtone*8000;
-    d.wet.gain.value = v.dmix; d.dry.gain.value = 1;
-  }
-
-  function ampApply(){
-    const n = amp.nodes; if(!n) return;
-    const v = ampVals, g = v.gain;
-    n.pre.gain.value = (nam.on && n.namReady) ? Math.pow(10, (-18 + g*36)/20) : 1 + g*18;
-    const useNam = nam.on && n.namReady;
-    n.shaper.curve = driveCurve(1 + g*11);
-    n.bass.gain.value = (v.bass-.5)*20;
-    n.midF.gain.value = (v.mid-.5)*18;
-    n.treble.gain.value = (v.treble-.5)*20;
-    n.wet.gain.value = v.reverb*0.9;
-    if(n.conv){
-      const wantRev = v.reverb > 0.02;
-      if(wantRev !== n.revOn){
-        n.revOn = wantRev;
-        try{ if(wantRev) n.cab.connect(n.conv); else n.cab.disconnect(n.conv); }catch(e){}
-      }
-    }
-    n.dry.gain.value = 1;
-    pedalApply(); modApply(); delayApply();
-    if(n.gate && n.gate.port){
-      n.gate.port.postMessage({ thr:(!pw.gate || v.gate <= 0.01) ? 0 : Math.pow(10, (-75 + v.gate*40)/20), rel:0.003*Math.pow(0.05, v.grel) });
-    }
-    n.out.gain.value = Math.pow(v.master, 2)*1.6 / (useNam ? 1 : (1 + g*1.5));
-    if(n.namOut) n.namOut.gain.value = namNorm();
-    const vol = Math.pow(v.gvol, 2)*2.0;
-    n.vol.gain.setTargetAtTime(vol, mic.ctx.currentTime, 0.015);
-  }
-  async function ampBuild(){
-    const c = mic.ctx, n = {};
-    n.gate = await makeGate(c);
-    n.pedIn = c.createGain(); n.pedOut = c.createGain();
-    n.hp = c.createBiquadFilter(); n.hp.type='highpass'; n.hp.frequency.value=70;
-    n.pre = c.createGain();
-    n.shaper = c.createWaveShaper(); n.shaper.oversample='4x';
-    n.bass = c.createBiquadFilter(); n.bass.type='lowshelf'; n.bass.frequency.value=120;
-    n.midF = c.createBiquadFilter(); n.midF.type='peaking'; n.midF.frequency.value=750; n.midF.Q.value=0.9;
-    n.treble = c.createBiquadFilter(); n.treble.type='highshelf'; n.treble.frequency.value=2800;
-    n.cab = c.createBiquadFilter(); n.cab.type='lowpass'; n.cab.frequency.value=4800; n.cab.Q.value=0.7;
-    n.dry = c.createGain(); n.wet = c.createGain();
-    n.conv = c.createConvolver(); n.conv.buffer = makeImpulse(c);
-    n.out = c.createGain();
-    n.modIn = c.createGain(); n.modOut = c.createGain();
-    n.delIn = c.createGain(); n.delOut = c.createGain();
-    n.vol = c.createGain();
-    mic.src.connect(n.gate); n.gate.connect(n.pedIn); n.pedOut.connect(n.hp); n.hp.connect(n.pre);
-    n.workletOk = !!c.__fbtWL;
-    n.pre.connect(n.shaper); n.shaper.connect(n.bass);
-    n.bass.connect(n.midF); n.midF.connect(n.treble); n.treble.connect(n.cab);
-    n.cab.connect(n.dry); n.conv.connect(n.wet); n.revOn = false;
-    n.dry.connect(n.out); n.wet.connect(n.out);
-    n.out.connect(n.modIn); n.modOut.connect(n.delIn); n.delOut.connect(n.vol); n.vol.connect(c.destination);
-    amp.nodes = n; pedalBuild(); modBuild(); delayBuild(); ampApply();
-    if(nam.model){ try{ await namAttach(); }catch(e){ failNam(e); } }
-  }
-  function ampTeardown(){
-    const n = amp.nodes; if(!n) return;
-    try{ mic.src.disconnect(n.gate); n.vol.disconnect(); }catch(e){}
-    ['ped','mod','del'].forEach(k=> (n[k+'Nodes']||[]).forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} }));
-    amp.nodes = null;
-  }
-
-
-  // ---------- NAM (Neural Amp Modeler) ローダー ----------
-  const nam = { model:null, name:'', on:false, info:'' };
-  const namLoadBtn = document.getElementById('namLoadBtn');
-  const namToggleBtn = document.getElementById('namToggleBtn');
-  const namFile = document.getElementById('namFile');
-  const namNameEl = document.getElementById('namName');
-  function namNorm(){
-    const m = nam.model && nam.model.metadata;
-    if(m && typeof m.loudness === 'number') return Math.max(0.05, Math.min(10, Math.pow(10, (-18 - m.loudness)/20)));
-    return 1;
-  }
-  function namUI(){
-    namToggleBtn.disabled = !nam.model;
-    namToggleBtn.classList.toggle('on', nam.on && !!nam.model);
-    namNameEl.textContent = (nam.on && nam.model) ? (nam.name + (nam.info ? '  ·  ' + nam.info : '')) : t('内蔵アンプ');
-    namNameEl.title = namNameEl.textContent;
-  }
-  function namRoute(){
-    const n = amp.nodes; if(!n) return;
-    try{ n.pre.disconnect(); }catch(e){}
-    if(n.namOut){ try{ n.namOut.disconnect(); }catch(e){} }
-    if(nam.on && n.namReady){
-      n.pre.connect(n.nam); n.namOut.connect(n.bass); n.cab.frequency.value = 20000; n.cab.Q.value = 0.5; n.hp.frequency.value = 20;
-    }else{
-      n.pre.connect(n.shaper); n.cab.frequency.value = 4800; n.cab.Q.value = 0.7; n.hp.frequency.value = 70;
-    }
-    ampApply();
-  }
-  // 現在のアンプ(AudioContext)にモデルを送り込む。失敗時は例外
-  async function namAttach(){
-    const n = amp.nodes; if(!n) return;
-    if(!n.workletOk) throw new Error('AudioWorklet unsupported');
-    if(!n.nam){
-      const c = mic.ctx;
-      n.nam = new AudioWorkletNode(c, 'fbt-nam', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1], processorOptions:{ wasm: WASM_BYTES } });
-      n.namOut = c.createGain(); n.nam.connect(n.namOut);
-    }
-    const res = await new Promise(resolve=>{
-      n.nam.port.onmessage = e=> resolve(e.data);
-      n.nam.port.postMessage({ model: nam.model });
-    });
-    if(!res.ok) throw new Error(res.error || 'load failed');
-    n.namReady = true;
-    nam.info = (res.desc || nam.model.architecture || '') + (res.wasm ? ' · WASM' : ' · JS');
-    namRoute(); namUI();
-  }
-  // NAMを使うときは音色の色付けをなくす（EQフラット・リバーブなし）。あとから自由に調整できる
-  function namFlat(){
-    ['bass','mid','treble'].forEach(k=> knobSet(k, 0.5, false));
-    knobSet('reverb', 0, false); ampPreset = null; ampMarkPreset(); ampApply(); ampSave();
-  }
+  // ---- NAM ライブラリ（ブラウザ内に保存。ファイルのパスは保存できないため、内容をIndexedDBに保持する） ----
+  const namLib = [];
   function idbOp(op, key, val){
     return new Promise(res=>{
       try{
@@ -3020,51 +2799,268 @@ registerProcessor('fbt-nam', N);
         rq.onerror = ()=> res(null);
         rq.onsuccess = ()=>{
           const st = rq.result.transaction('kv', op==='get'?'readonly':'readwrite').objectStore('kv');
-          const r = op==='get' ? st.get(key) : st.put(val, key);
+          const r = op==='get' ? st.get(key) : (op==='del' ? st.delete(key) : st.put(val, key));
           r.onsuccess = ()=> res(r.result || null); r.onerror = ()=> res(null);
         };
       }catch(e){ res(null); }
     });
   }
-  async function namLoadFile(file){
+  async function namLibAdd(name, model){
+    const ex = namLib.find(e=> e.name === name);
+    const id = ex ? ex.id : 'n' + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36);
+    await idbOp('put', 'nam:'+id, { name, model });
+    if(!ex) namLib.push({ id, name });
+    await idbOp('put', 'nam_index', namLib.map(e=>({id:e.id,name:e.name})));
+    return id;
+  }
+  async function namLibRemove(id){
+    const i = namLib.findIndex(e=> e.id === id); if(i < 0) return;
+    namLib.splice(i, 1);
+    await idbOp('del', 'nam:'+id);
+    await idbOp('put', 'nam_index', namLib.map(e=>({id:e.id,name:e.name})));
+  }
+  async function namLibInit(){
+    const idx = await idbOp('get', 'nam_index');
+    if(Array.isArray(idx)) idx.forEach(e=> namLib.push(e));
+    if(!namLib.length){                       // 旧バージョンで保存した1件を引き継ぐ
+      const old = await idbOp('get', 'nam');
+      if(old && old.model) await namLibAdd(old.name || 'NAM', old.model);
+    }
+    refreshNamSelects();
+  }
+
+  // ---- 各モジュールの音声処理 ----
+  const BUILD = {};
+  BUILD.gate = async (c, rt, inst)=>{
+    let g;
+    if(await ensureWorklets(c)){
+      g = new AudioWorkletNode(c, 'fbt-gate', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1] });
+    }else g = c.createGain();
+    rt.core = { input:g, output:g };
+    rt.apply = ()=>{
+      if(g.port) g.port.postMessage({ thr: inst.p.gate <= 0.01 ? 0 : Math.pow(10, (-75 + inst.p.gate*40)/20), rel: 0.003*Math.pow(0.05, inst.p.grel) });
+    };
+  };
+  BUILD.stomp = (c, rt, inst)=>{
+    const inG = c.createGain();
+    const lo = c.createBiquadFilter(); lo.type = 'lowpass';
+    const hi = c.createBiquadFilter(); hi.type = 'highpass';
+    const hiG = c.createGain(), sum = c.createGain();
+    const sh = c.createWaveShaper(); sh.oversample = '4x';
+    const tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.Q.value = 0.6;
+    const lvl = c.createGain();
+    inG.connect(lo); inG.connect(hi); lo.connect(sum); hi.connect(hiG); hiG.connect(sum);
+    sum.connect(sh); sh.connect(tone); tone.connect(lvl);
+    rt.core = { input:inG, output:lvl }; rt.nodes = [inG,lo,hi,hiG,sum,sh,tone,lvl];
+    let kind = null;
+    rt.apply = ()=>{
+      const v = inst.p, ts = inst.x.kind !== 'bd';
+      if(kind !== inst.x.kind){
+        kind = inst.x.kind;
+        lo.frequency.value = hi.frequency.value = ts ? 720 : 160;
+        sh.curve = ts ? tsCurve() : bdCurve();
+      }
+      hiG.gain.value = ts ? 1 + v.pdrive*45 : 1 + v.pdrive*70;
+      tone.frequency.value = ts ? 600 + v.ptone*v.ptone*7000 : 1200 + v.ptone*v.ptone*10000;
+      lvl.gain.value = Math.pow(v.plevel,2)*1.6/(ts ? 1 + v.pdrive*1.2 : 1 + v.pdrive*1.8);
+    };
+  };
+  BUILD.amp = (c, rt, inst)=>{
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70;
+    const pre = c.createGain();
+    const sh = c.createWaveShaper(); sh.oversample = '4x';
+    const bass = c.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 120;
+    const midF = c.createBiquadFilter(); midF.type = 'peaking'; midF.frequency.value = 750; midF.Q.value = 0.9;
+    const treble = c.createBiquadFilter(); treble.type = 'highshelf'; treble.frequency.value = 2800;
+    const cab = c.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 4800; cab.Q.value = 0.7;
+    const dry = c.createGain(), wet = c.createGain(), conv = c.createConvolver(), out = c.createGain();
+    conv.buffer = makeImpulse(c);
+    hp.connect(pre); pre.connect(sh); sh.connect(bass); bass.connect(midF); midF.connect(treble); treble.connect(cab);
+    cab.connect(dry); dry.connect(out); conv.connect(wet); wet.connect(out);
+    rt.core = { input:hp, output:out }; rt.nodes = [hp,pre,sh,bass,midF,treble,cab,dry,wet,conv,out];
+    let revOn = false, lastG = -1;
+    rt.apply = ()=>{
+      const v = inst.p, g = v.gain;
+      pre.gain.value = 1 + g*18;
+      if(g !== lastG){ lastG = g; sh.curve = driveCurve(1 + g*11); }
+      bass.gain.value = (v.bass-.5)*20; midF.gain.value = (v.mid-.5)*18; treble.gain.value = (v.treble-.5)*20;
+      wet.gain.value = v.reverb*0.9; dry.gain.value = 1;
+      const want = v.reverb > 0.02;
+      if(want !== revOn){ revOn = want; try{ if(want) cab.connect(conv); else cab.disconnect(conv); }catch(e){} }
+      out.gain.value = Math.pow(v.master, 2)*1.6 / (1 + g*1.5);
+    };
+  };
+  BUILD.nam = async (c, rt, inst)=>{
+    const inG = c.createGain(), outG = c.createGain();
+    rt.ready = false; rt.model = null; rt.info = '';
+    if(await ensureWorklets(c)){
+      rt.node = new AudioWorkletNode(c, 'fbt-nam', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1], processorOptions:{ wasm: WASM_BYTES } });
+      inG.connect(rt.node); rt.node.connect(outG);
+    }else{ rt.unsupported = true; inG.connect(outG); }
+    rt.core = { input:inG, output:outG };
+    rt.apply = ()=>{
+      const m = rt.model && rt.model.metadata;
+      const norm = (m && typeof m.loudness === 'number') ? Math.max(0.05, Math.min(10, Math.pow(10, (-18 - m.loudness)/20))) : 1;
+      inG.gain.value = Math.pow(10, (-18 + inst.p.ngain*36)/20);
+      outG.gain.value = norm * Math.pow(10, (inst.p.nlevel - .5)*24/20);
+    };
+    rt.setModel = async (model)=>{
+      if(!rt.node) throw new Error('AudioWorklet unsupported');
+      const res = await new Promise(resolve=>{ rt.node.port.onmessage = e=> resolve(e.data); rt.node.port.postMessage({ model }); });
+      if(!res.ok) throw new Error(res.error || 'load failed');
+      rt.model = model; rt.ready = true;
+      rt.info = (res.desc || model.architecture || '') + (res.wasm ? ' · WASM' : ' · JS');
+      rt.apply(); wireInner(rt);
+    };
+  };
+  BUILD.mod = (c, rt, inst)=>{
+    const cin = c.createGain(), cout = c.createGain();
+    rt.core = { input:cin, output:cout };
+    let sub = null, built = null;
+    function clear(){
+      try{ cin.disconnect(); }catch(e){}
+      if(sub){ sub.nodes.forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} }); }
+      sub = null;
+    }
+    function rebuild(){
+      clear(); built = inst.x.kind;
+      const m = { dry:c.createGain(), wet:c.createGain(), lfo:c.createOscillator(), lfoG:c.createGain() };
+      m.lfo.type = 'sine';
+      cin.connect(m.dry); m.dry.connect(cout); m.wet.connect(cout);
+      const nodes = [m.dry, m.wet, m.lfo, m.lfoG];
+      m.lfo.connect(m.lfoG);
+      if(built === 'phaser'){
+        m.aps = []; let prev = cin;
+        for(let i=0;i<4;i++){
+          const ap = c.createBiquadFilter(); ap.type = 'allpass'; ap.Q.value = 0.8; ap.frequency.value = 600;
+          m.lfoG.connect(ap.frequency); prev.connect(ap); prev = ap; m.aps.push(ap); nodes.push(ap);
+        }
+        prev.connect(m.wet);
+      }else{
+        m.dl = c.createDelay(0.05); nodes.push(m.dl);
+        m.lfoG.connect(m.dl.delayTime); cin.connect(m.dl); m.dl.connect(m.wet);
+        if(built === 'flanger'){ m.fb = c.createGain(); m.fb.gain.value = 0.55; nodes.push(m.fb); m.dl.connect(m.fb); m.fb.connect(m.dl); }
+      }
+      m.lfo.start(); m.nodes = nodes; sub = m;
+    }
+    rt.apply = ()=>{
+      if(built !== inst.x.kind) rebuild();
+      const m = sub, v = inst.p, r = v.mrate*v.mrate;
+      if(built === 'chorus'){
+        m.lfo.frequency.value = 0.15 + r*4; m.dl.delayTime.value = 0.022; m.lfoG.gain.value = 0.0008 + v.mdepth*0.0042;
+        m.dry.gain.value = 1 - v.mmix*0.3; m.wet.gain.value = v.mmix;
+      }else if(built === 'flanger'){
+        m.lfo.frequency.value = 0.05 + r*2; m.dl.delayTime.value = 0.0045; m.lfoG.gain.value = 0.0004 + v.mdepth*0.0036;
+        m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
+      }else{
+        m.lfo.frequency.value = 0.1 + r*3; m.lfoG.gain.value = 80 + v.mdepth*520;
+        m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
+      }
+    };
+    rt.dispose2 = clear;
+  };
+  BUILD.delay = (c, rt, inst)=>{
+    const cin = c.createGain(), cout = c.createGain(), dry = c.createGain(), wet = c.createGain();
+    const dl = c.createDelay(2), fb = c.createGain(), tone = c.createBiquadFilter();
+    tone.type = 'lowpass'; tone.Q.value = 0.5;
+    cin.connect(dry); dry.connect(cout); cin.connect(dl); dl.connect(wet); wet.connect(cout);
+    dl.connect(tone); tone.connect(fb); fb.connect(dl);
+    rt.core = { input:cin, output:cout }; rt.nodes = [cin,cout,dry,wet,dl,fb,tone];
+    let first = true;
+    rt.apply = ()=>{
+      const v = inst.p, time = 0.06*Math.pow(16, v.dtime);
+      if(first){ dl.delayTime.value = time; first = false; } else dl.delayTime.setTargetAtTime(time, c.currentTime, 0.05);
+      fb.gain.value = v.dfb*0.85; tone.frequency.value = 1200 + v.dtone*v.dtone*8000;
+      wet.gain.value = v.dmix; dry.gain.value = 1;
+    };
+  };
+
+  function rtOf(inst){ return amp.rts.find(r=> r.inst === inst); }
+  function wireInner(rt){
+    try{ rt.in.disconnect(); }catch(e){}
+    const active = rt.inst.on && rt.ready !== false;
+    if(active) rt.in.connect(rt.core.input); else rt.in.connect(rt.out);
+  }
+  async function buildRT(inst){
+    const c = mic.ctx, rt = { inst, in:c.createGain(), out:c.createGain() };
+    await BUILD[inst.type](c, rt, inst);
+    rt.core.output.connect(rt.out);
+    wireInner(rt); rt.apply();
+    return rt;
+  }
+  function disposeRT(rt){
+    try{ rt.in.disconnect(); }catch(e){}
+    try{ rt.out.disconnect(); }catch(e){}
+    try{ rt.core.output.disconnect(); }catch(e){}
+    if(rt.dispose2) rt.dispose2();
+    (rt.nodes || []).forEach(x=>{ try{ x.disconnect(); }catch(e){} });
+    if(rt.node){ try{ rt.node.disconnect(); }catch(e){} }
+  }
+  function rewire(){
+    if(!amp.vol) return;
+    if(amp.head){ try{ mic.src.disconnect(amp.head); }catch(e){} }
+    amp.rts.forEach(rt=>{ try{ rt.out.disconnect(); }catch(e){} });
+    const head = amp.rts.length ? amp.rts[0].in : amp.vol;
+    mic.src.connect(head); amp.head = head;
+    amp.rts.forEach((rt, i)=> rt.out.connect(i+1 < amp.rts.length ? amp.rts[i+1].in : amp.vol));
+  }
+  function volApply(){ if(amp.vol) amp.vol.gain.setTargetAtTime(Math.pow(gvol, 2)*2.0, mic.ctx.currentTime, 0.015); }
+  async function ampBuild(){
+    const c = mic.ctx;
+    amp.vol = c.createGain(); amp.vol.connect(c.destination);
+    amp.rts = [];
+    for(const inst of rack) amp.rts.push(await buildRT(inst));
+    rewire(); volApply();
+    rack.forEach(inst=>{ if(inst.type === 'nam' && inst.x.modelId) namUseModel(inst, inst.x.modelId, true); });
+  }
+  function ampTeardown(){
+    if(!amp.vol) return;
+    if(amp.head){ try{ mic.src.disconnect(amp.head); }catch(e){} }
+    amp.rts.forEach(disposeRT); amp.rts = [];
+    try{ amp.vol.disconnect(); }catch(e){}
+    amp.vol = null; amp.head = null;
+  }
+
+  // ---- NAM モジュールの操作 ----
+  function namInfoSet(inst, text){ if(inst.ui && inst.ui.info){ inst.ui.info.textContent = text; inst.ui.info.title = text; } }
+  async function namUseModel(inst, id, silent){
+    inst.x.modelId = id; rackSave(); refreshNamSelects();
+    if(!id){ const rt = rtOf(inst); if(rt){ rt.ready = false; rt.model = null; wireInner(rt); } namInfoSet(inst, ''); return; }
+    const rec = await idbOp('get', 'nam:'+id);
+    if(!rec || !rec.model){ inst.x.modelId = null; refreshNamSelects(); namInfoSet(inst, ''); return; }
+    namInfoSet(inst, rec.name);
+    const rt = rtOf(inst); if(!rt) return;          // アンプ停止中: 電源を入れたときに読み込む
+    try{
+      await rt.setModel(rec.model);
+      namInfoSet(inst, rec.name + '  ·  ' + rt.info);
+      const sr = rec.model.sample_rate || 48000;
+      if(!silent && mic.ctx && mic.ctx.sampleRate !== sr) alert(t('サンプルレートがモデル({r}Hz)と異なります。音が変わる場合があります。', { r:sr }));
+    }catch(e){
+      alert(t('NAMモデルを読み込めませんでした') + ': ' + e.message);
+      inst.x.modelId = null; rt.ready = false; wireInner(rt); refreshNamSelects(); namInfoSet(inst, ''); rackSave();
+    }
+  }
+  async function namLoadFile(inst, file){
     let obj;
     try{
-      const text = await file.text();
-      obj = JSON.parse(text);
+      obj = JSON.parse(await file.text());
       if(!obj || !obj.architecture || !obj.config || !(obj.weights || obj.config.submodels || obj.config.models)) throw new Error('not a NAM file');
     }catch(e){ alert(t('NAMモデルを読み込めませんでした') + ': ' + e.message); return; }
-    const prev = { model:nam.model, name:nam.name, on:nam.on };
-    nam.model = obj; nam.name = file.name.replace(/\.(nam|json)$/i,''); nam.on = true;
-    if(!amp.on){ await setAmp(true); if(!amp.on || !nam.model){ nam.on = false; namUI(); return; } }
-    else { try{ await namAttach(); }catch(e){ failNam(e, prev); return; } }
-    if(amp.nodes && !amp.nodes.namReady){ try{ await namAttach(); }catch(e){ failNam(e, prev); return; } }
-    namFlat();
-    const sr = obj.sample_rate || 48000;
-    if(mic.ctx && mic.ctx.sampleRate !== sr) alert(t('サンプルレートがモデル({r}Hz)と異なります。音が変わる場合があります。', { r:sr }));
-    ampSave(); idbOp('put', 'nam', { name:nam.name, model:obj });
+    const id = await namLibAdd(file.name.replace(/\.(nam|json)$/i, ''), obj);
+    if(!amp.on) await setAmp(true);
+    await namUseModel(inst, id);
   }
-  async function failNam(e, prev){
-    alert(t('NAMモデルを読み込めませんでした') + ': ' + e.message);
-    if(amp.nodes){ amp.nodes.namReady = false; }
-    if(prev && prev.model){          // 直前のモデルに戻す
-      nam.model = prev.model; nam.name = prev.name; nam.on = prev.on;
-      try{ await namAttach(); }catch(e2){ nam.model = null; nam.on = false; }
-    }else{ nam.model = null; nam.on = false; }
-    if(amp.nodes) namRoute(); namUI();
+  function refreshNamSelects(){
+    rack.forEach(inst=>{
+      if(inst.type !== 'nam' || !inst.ui || !inst.ui.sel) return;
+      const sel = inst.ui.sel;
+      sel.innerHTML = '<option value="">' + t('— NAMを選択 —') + '</option>' + namLib.map(e=> '<option value="'+e.id+'">'+e.name.replace(/[<>&"]/g, '')+'</option>').join('');
+      sel.value = inst.x.modelId || '';
+      if(sel.value !== (inst.x.modelId || '')) sel.value = '';
+    });
   }
-  namLoadBtn.addEventListener('click', ()=> namFile.click());
-  namFile.addEventListener('change', ()=>{ const f = namFile.files[0]; namFile.value = ''; if(f) namLoadFile(f); });
-  namToggleBtn.addEventListener('click', ()=>{
-    if(!nam.model) return;
-    nam.on = !nam.on; ampSave();
-    if(amp.nodes){ if(nam.on && !amp.nodes.namReady) namAttach().catch(failNam); else namRoute(); }
-    namUI();
-  });
-  idbOp('get', 'nam').then(v=>{ if(v && v.model){ nam.model = v.model; nam.name = v.name || 'NAM'; nam.on = namWanted; namUI(); } });
-  namUI();
 
-  // ノブUI（縦ドラッグ / ホイール / 矢印キー）
-  const knobEls = {};
+  // ---- UI ----
   function knobSvg(){
     let ticks = '';
     for(let i=0;i<=10;i++){
@@ -3077,78 +3073,137 @@ registerProcessor('fbt-nam', N);
       <g class="knob-rot" style="transform-origin:50px 50px"><line x1="50" y1="50" x2="50" y2="24" stroke="#f3e7b8" stroke-width="5" stroke-linecap="round"/></g>
     </svg>`;
   }
-  function knobSet(key, val, fromUser){
+  function instById(id){ return rack.find(i=> i.id === id); }
+  function knobSet(inst, key, val, fromUser){
     val = Math.max(0, Math.min(1, val));
-    ampVals[key] = val;
-    const k = knobEls[key];
+    inst.p[key] = val;
+    const k = inst.ui.knobs[key];
     k.rot.style.transform = `rotate(${-135 + 270*val}deg)`;
     k.val.textContent = Math.round(val*100)/10;
     k.el.setAttribute('aria-valuenow', Math.round(val*100));
-    if(fromUser){ if(key in AMP_PRESETS.clean){ ampPreset = null; ampMarkPreset(); } ampApply(); ampSave(); }
+    if(fromUser){
+      if(inst.type === 'amp' && key in AMP_PRESETS.clean){ inst.x.preset = null; markOpts(inst); }
+      const rt = rtOf(inst); if(rt) rt.apply();
+      rackSave();
+    }
   }
-  function ampMarkPreset(){
-    document.querySelectorAll('#ampPresets button[data-p]').forEach(b=> b.classList.toggle('on', b.dataset.p === ampPreset));
+  function optsHtml(inst){
+    if(inst.type === 'stomp') return '<button type="button" data-k="kind" data-v="ts">TS</button><button type="button" data-k="kind" data-v="bd">BLUES</button>';
+    if(inst.type === 'mod') return ['chorus','flanger','phaser'].map(v=> `<button type="button" data-k="kind" data-v="${v}">${v.toUpperCase()}</button>`).join('');
+    if(inst.type === 'amp') return ['clean','crunch','lead'].map(v=> `<button type="button" data-k="preset" data-v="${v}">${v.toUpperCase()}</button>`).join('');
+    return '';
   }
-  function ampMarkModules(){
-    document.querySelectorAll('#ampPedals button').forEach(b=> b.classList.toggle('on', b.dataset.ped === ampPedal));
-    document.querySelectorAll('#ampModTypes button[data-mt]').forEach(b=> b.classList.toggle('on', b.dataset.mt === ampModType));
-    document.querySelector('[data-mod=stomp]').classList.toggle('off', ampPedal === 'off');
-    ['gate','mod','delay'].forEach(k=>{
-      document.querySelector(`[data-mod=${k}]`).classList.toggle('off', !pw[k]);
-      document.querySelector(`.mod-pw[data-pw=${k}]`).classList.toggle('on', pw[k]);
-    });
+  function markOpts(inst){
+    inst.ui.el.querySelectorAll('[data-k]').forEach(b=> b.classList.toggle('on', inst.x[b.dataset.k] === b.dataset.v));
   }
-  function ampBuildUI(){
-    ampPanel.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".6" stop-color="#2c2c2c"/><stop offset="1" stop-color="#151515"/></radialGradient></defs></svg>');
-    document.querySelectorAll('[data-knobs]').forEach(container=>{
-      KNOBS[container.dataset.knobs].forEach(([key,label])=>{
+  function renderRack(){
+    rackListEl.innerHTML = '';
+    rack.forEach((inst, idx)=>{
+      const def = MODS[inst.type];
+      const el = document.createElement('div');
+      el.className = 'rack-mod' + (inst.on ? '' : ' off');
+      el.dataset.id = inst.id; el.dataset.mod = inst.type;
+      el.style.setProperty('--mc', def.color);
+      const title = inst.type === 'amp' ? '<div class="amp-brand">FRETBOARD <span>TUBE 50</span></div>' : `<span class="mod-title">${def.title}</span>`;
+      el.innerHTML = `<div class="mod-head">${title}<div class="mod-opts">${optsHtml(inst)}
+          <button type="button" class="mv" data-act="up" aria-label="Move up"${idx===0?' disabled':''}>▲</button>
+          <button type="button" class="mv" data-act="down" aria-label="Move down"${idx===rack.length-1?' disabled':''}>▼</button>
+          <button type="button" class="mod-pw${inst.on?' on':''}" data-act="pw" aria-label="On/off"></button>
+          <button type="button" class="mod-del" data-act="del" aria-label="Delete" title="DELETE">✕</button></div></div>
+        ${inst.type === 'nam' ? `<div class="nam-row"><select class="nam-sel"></select><button type="button" class="nam-load" data-act="load">${t('📂 NAMを読み込む')}</button><button type="button" class="nam-rm" data-act="rm" title="DELETE">🗑</button><input type="file" class="nam-file" accept=".nam,.json" hidden></div><div class="nam-info"></div>` : ''}
+        <div class="amp-knobs" style="--cols:${def.cols}"></div>`;
+      rackListEl.appendChild(el);
+      inst.ui = { el, knobs:{}, sel: el.querySelector('.nam-sel'), info: el.querySelector('.nam-info') };
+      const cont = el.querySelector('.amp-knobs');
+      def.knobs.forEach(([key,label])=>{
         const wrap = document.createElement('div'); wrap.className = 'knob-wrap';
         wrap.innerHTML = `<div class="knob" tabindex="0" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">${knobSvg()}</div><div class="knob-label">${label}</div><div class="knob-val"></div>`;
-        container.appendChild(wrap);
-        const el = wrap.querySelector('.knob');
-        knobEls[key] = { el, rot: wrap.querySelector('.knob-rot'), val: wrap.querySelector('.knob-val') };
+        cont.appendChild(wrap);
+        const kel = wrap.querySelector('.knob');
+        inst.ui.knobs[key] = { el:kel, rot: wrap.querySelector('.knob-rot'), val: wrap.querySelector('.knob-val') };
         let startY = 0, startV = 0, drag = false;
-        el.addEventListener('pointerdown', e=>{ drag = true; startY = e.clientY; startV = ampVals[key]; el.setPointerCapture(e.pointerId); e.preventDefault(); });
-        el.addEventListener('pointermove', e=>{ if(drag) knobSet(key, startV + (startY - e.clientY)/140, true); });
+        kel.addEventListener('pointerdown', e=>{ drag = true; startY = e.clientY; startV = inst.p[key]; kel.setPointerCapture(e.pointerId); e.preventDefault(); });
+        kel.addEventListener('pointermove', e=>{ if(drag) knobSet(inst, key, startV + (startY - e.clientY)/140, true); });
         const end = ()=>{ drag = false; };
-        el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-        el.addEventListener('wheel', e=>{ e.preventDefault(); knobSet(key, ampVals[key] + (e.deltaY<0?0.04:-0.04), true); }, {passive:false});
-        el.addEventListener('keydown', e=>{
+        kel.addEventListener('pointerup', end); kel.addEventListener('pointercancel', end);
+        kel.addEventListener('wheel', e=>{ e.preventDefault(); knobSet(inst, key, inst.p[key] + (e.deltaY<0?0.04:-0.04), true); }, {passive:false});
+        kel.addEventListener('keydown', e=>{
           const d = (e.key==='ArrowUp'||e.key==='ArrowRight') ? 0.05 : (e.key==='ArrowDown'||e.key==='ArrowLeft') ? -0.05 : 0;
-          if(d){ e.preventDefault(); knobSet(key, ampVals[key]+d, true); }
+          if(d){ e.preventDefault(); knobSet(inst, key, inst.p[key]+d, true); }
         });
-        knobSet(key, ampVals[key], false);
+        knobSet(inst, key, inst.p[key], false);
       });
+      markOpts(inst);
+      if(inst.type === 'nam'){
+        refreshNamSelects();
+        const rt = rtOf(inst);
+        if(rt && rt.ready) namInfoSet(inst, ((namLib.find(e=> e.id === inst.x.modelId)||{}).name || '') + '  ·  ' + rt.info);
+        else if(inst.x.modelId){ const e = namLib.find(x=> x.id === inst.x.modelId); if(e) namInfoSet(inst, e.name); }
+      }
     });
-    ampMarkPreset(); ampMarkModules();
-    ampGVol.value = Math.round(ampVals.gvol*100);
   }
-  document.getElementById('ampPedals').addEventListener('click', e=>{
-    const b = e.target.closest('button[data-ped]'); if(!b) return;
-    ampPedal = b.dataset.ped; ampMarkModules();
-    if(amp.nodes){ pedalBuild(); ampApply(); }
-    ampSave();
+  rackListEl.addEventListener('click', async e=>{
+    const el = e.target.closest('.rack-mod'); if(!el) return;
+    const inst = instById(el.dataset.id); if(!inst) return;
+    const opt = e.target.closest('[data-k]');
+    if(opt){
+      const k = opt.dataset.k, v = opt.dataset.v;
+      inst.x[k] = v;
+      if(k === 'preset'){ Object.keys(AMP_PRESETS[v]).forEach(key=> knobSet(inst, key, AMP_PRESETS[v][key], false)); }
+      if(k === 'kind' && inst.type === 'mod') inst.on = true, el.classList.remove('off'), el.querySelector('.mod-pw').classList.add('on');
+      markOpts(inst);
+      const rt = rtOf(inst); if(rt){ if(inst.type === 'mod') wireInner(rt); rt.apply(); }
+      rackSave(); return;
+    }
+    const b = e.target.closest('[data-act]'); if(!b) return;
+    const act = b.dataset.act, i = rack.indexOf(inst);
+    if(act === 'pw'){
+      inst.on = !inst.on; el.classList.toggle('off', !inst.on); b.classList.toggle('on', inst.on);
+      const rt = rtOf(inst); if(rt) wireInner(rt);
+      rackSave();
+    }else if(act === 'del'){
+      const rt = rtOf(inst);
+      if(rt){ amp.rts.splice(amp.rts.indexOf(rt), 1); disposeRT(rt); rewire(); }
+      rack.splice(i, 1); renderRack(); rackSave();
+    }else if(act === 'up' || act === 'down'){
+      const j = act === 'up' ? i-1 : i+1;
+      if(j < 0 || j >= rack.length) return;
+      [rack[i], rack[j]] = [rack[j], rack[i]];
+      if(amp.rts.length){ [amp.rts[i], amp.rts[j]] = [amp.rts[j], amp.rts[i]]; rewire(); }
+      renderRack(); rackSave();
+    }else if(act === 'load'){
+      el.querySelector('.nam-file').click();
+    }else if(act === 'rm'){
+      const id = inst.x.modelId; if(!id) return;
+      const name = (namLib.find(x=> x.id === id)||{}).name || '';
+      if(!confirm(t('保存済みのNAM「{n}」を削除しますか？', { n:name }))) return;
+      rack.forEach(r=>{ if(r.type === 'nam' && r.x.modelId === id) namUseModel(r, null); });
+      await namLibRemove(id); refreshNamSelects();
+    }
   });
-  document.getElementById('ampModTypes').addEventListener('click', e=>{
-    const b = e.target.closest('button[data-mt]'); if(!b) return;
-    ampModType = b.dataset.mt; pw.mod = true; ampMarkModules();
-    if(amp.nodes){ modBuild(); ampApply(); }
-    ampSave();
+  rackListEl.addEventListener('change', e=>{
+    const el = e.target.closest('.rack-mod'); if(!el) return;
+    const inst = instById(el.dataset.id); if(!inst) return;
+    if(e.target.classList.contains('nam-sel')) namUseModel(inst, e.target.value || null);
+    if(e.target.classList.contains('nam-file')){ const f = e.target.files[0]; e.target.value = ''; if(f) namLoadFile(inst, f); }
   });
-  ampPanel.addEventListener('click', e=>{
-    const b = e.target.closest('.mod-pw'); if(!b) return;
-    const k = b.dataset.pw; pw[k] = !pw[k]; ampMarkModules();
-    if(amp.nodes){ if(k==='mod') modBuild(); if(k==='delay') delayBuild(); ampApply(); }
-    ampSave();
+  // 機材の追加 / 削除
+  rackAddMenu.innerHTML = Object.keys(MODS).map(k=> `<button type="button" data-add="${k}"><i style="background:${MODS[k].color}"></i><b>${MODS[k].title}</b><span>${t(MODS[k].sub)}</span></button>`).join('');
+  rackAddBtn.addEventListener('click', ()=> rackAddMenu.classList.toggle('open'));
+  rackAddMenu.addEventListener('click', async e=>{
+    const b = e.target.closest('[data-add]'); if(!b) return;
+    rackAddMenu.classList.remove('open');
+    const inst = newInst(b.dataset.add);
+    rack.push(inst);
+    if(amp.on){ amp.rts.push(await buildRT(inst)); rewire(); }
+    renderRack(); rackSave();
+    inst.ui.el.scrollIntoView({ block:'nearest', behavior:'smooth' });
   });
-  document.getElementById('ampPresets').addEventListener('click', e=>{
-    const b = e.target.closest('button[data-p]'); if(!b) return;
-    ampPreset = b.dataset.p;
-    Object.keys(AMP_PRESETS[ampPreset]).forEach(k=> knobSet(k, AMP_PRESETS[ampPreset][k], false));
-    ampMarkPreset(); ampApply(); ampSave();
-  });
-  ampGVol.addEventListener('input', ()=>{ ampVals.gvol = +ampGVol.value/100; ampApply(); ampSave(); });
-  ampBuildUI();
+  ampPanel.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".6" stop-color="#2c2c2c"/><stop offset="1" stop-color="#151515"/></radialGradient></defs></svg>');
+  ampGVol.value = Math.round(gvol*100);
+  ampGVol.addEventListener('input', ()=>{ gvol = +ampGVol.value/100; volApply(); rackSave(); });
+  renderRack();
+  namLibInit();
 
   function ampUpdateUI(){
     ampBtn.classList.toggle('active', amp.on);
@@ -3156,25 +3211,22 @@ registerProcessor('fbt-nam', N);
     gvolWrap.classList.toggle('hidden', !amp.on);
     ampPanel.classList.toggle('inactive', !amp.on);
   }
-  // 初回: アンプ起動してパネルを開く。以降: パネルの開閉だけ（閉じても音は鳴り続ける）
+  // 電源: オンでラックが動作（パネルを開く）。オフで全体が無音
   async function setAmp(on){
     if(!on){
       amp.on = false; ampTeardown(); micRelease();
       if(!PC_MQ.matches) ampPanel.classList.add('hidden');
       ampUpdateUI(); return;
     }
-    if(on){
-      const ok = await startMic();
-      if(!ok){ alert(t('マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。')); return; }
-      amp.on = true; await ampBuild();
-      ampPanel.classList.remove('hidden');
-    }
+    if(amp.on) return;
+    const ok = await startMic();
+    if(!ok){ alert(t('マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。')); return; }
+    amp.on = true; await ampBuild();
+    ampPanel.classList.remove('hidden');
     ampUpdateUI();
   }
   ampFoldBtn.addEventListener('click', ()=> ampPanel.classList.toggle('hidden'));
-  ampBtn.addEventListener('click', ()=>{
-    setAmp(!amp.on);                                // 電源のオン/オフ（オフ=無音）
-  });
+  ampBtn.addEventListener('click', ()=>{ setAmp(!amp.on); });
   // PCでは左サイドに常時表示、スマホでは元の位置（縦レイアウト）に戻す
   const sideRack = document.getElementById('sideRack');
   const rackSlot = document.getElementById('rackSlot');
