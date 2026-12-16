@@ -842,6 +842,58 @@ window.BOARD = (function(){
   .settings-dlg{ border-radius:6px; background:#0f1626; border:1px solid #243148; }
   .amp-panel .knob .knob-svg{ filter:drop-shadow(0 0 3px color-mix(in srgb, var(--mc) 50%, transparent)); }
   .pulse-marker{ filter:drop-shadow(0 0 8px #35c4f0); }
+
+  /* ===== 画面切り替え（AMP / PRACTICE / SETTINGS）===== */
+  .side-rack, .app, .view-settings{ display:none; width:100%; max-width:860px; flex:0 1 860px; margin:0 auto; }
+  body[data-view=amp] .side-rack{ display:block; position:static; max-height:none; overflow:visible; padding:0; background:transparent; border:none; }
+  body[data-view=practice] .app{ display:flex; }
+  body[data-view=settings] .view-settings{ display:flex; flex-direction:column; gap:12px; }
+  #ampPanel.hidden{ display:flex; } #tunerPanel.hidden{ display:block; }
+  #ampFoldBtn{ display:none !important; }
+  .side-rack .rack-bar{ margin-top:0; }
+  .tb-nav{ position:relative; }
+  .tb-nav button{ position:relative; z-index:1; transition:color .25s; background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
+  .tb-nav button.on{ color:#fff; }
+  .tb-ind{ position:absolute; top:3px; bottom:3px; left:0; border-radius:4px; background:linear-gradient(180deg,#12304f,#0c1f36); border:1px solid #2a7aa8;
+    box-shadow:0 0 14px rgba(53,196,240,.45), inset 0 0 8px rgba(53,196,240,.2); transition:transform .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1); overflow:hidden; }
+  .tb-ind::after{ content:''; position:absolute; inset:0; background:linear-gradient(100deg,transparent 30%,rgba(120,220,255,.55) 50%,transparent 70%); transform:translateX(-120%); }
+  body.vswitch .tb-ind::after{ animation:indSweep .7s ease-out; }
+  @keyframes indSweep{ to{ transform:translateX(120%); } }
+  /* 退出→入場 */
+  body.vleave .side-rack, body.vleave .app, body.vleave .view-settings{ animation:viewOut .18s ease-in forwards; }
+  @keyframes viewOut{ to{ opacity:0; transform:translateY(-8px) scale(.985); filter:blur(3px); } }
+  body.vswitch .side-rack > *, body.vswitch .app > *, body.vswitch .view-settings > *{ animation:cardIn .6s cubic-bezier(.2,.9,.25,1) both; }
+  body.vswitch .side-rack > :nth-child(2), body.vswitch .app > :nth-child(2), body.vswitch .view-settings > :nth-child(2){ animation-delay:.05s; }
+  body.vswitch .side-rack > :nth-child(3), body.vswitch .app > :nth-child(3), body.vswitch .view-settings > :nth-child(3){ animation-delay:.1s; }
+  body.vswitch .side-rack > :nth-child(4), body.vswitch .app > :nth-child(4), body.vswitch .view-settings > :nth-child(4){ animation-delay:.15s; }
+  body.vswitch .app > :nth-child(n+5){ animation-delay:.2s; }
+  @keyframes cardIn{ from{ opacity:0; transform:translateY(22px) scale(.97); filter:blur(5px); } to{ opacity:1; transform:none; filter:none; } }
+  body.vswitch .rack-list > .rack-mod{ animation:modIn .65s cubic-bezier(.2,.9,.25,1) both; }
+  body.vswitch .rack-list > .rack-mod:nth-child(1){ animation-delay:.12s; } body.vswitch .rack-list > .rack-mod:nth-child(2){ animation-delay:.2s; }
+  body.vswitch .rack-list > .rack-mod:nth-child(3){ animation-delay:.28s; } body.vswitch .rack-list > .rack-mod:nth-child(4){ animation-delay:.36s; }
+  body.vswitch .rack-list > .rack-mod:nth-child(n+5){ animation-delay:.44s; }
+  @keyframes modIn{ from{ opacity:0; transform:translateX(-36px) scale(.98); filter:blur(4px); } to{ opacity:1; transform:none; filter:none; } }
+  body.vswitch .knob-arc{ animation:arcIn .9s .3s cubic-bezier(.2,.9,.25,1) both; }
+  @keyframes arcIn{ from{ stroke-dasharray:0 100 !important; opacity:.2; } }
+  body.vswitch .tuner-ticks, body.vswitch #tunerTicks{ animation:tickIn .8s .2s ease-out both; }
+  @keyframes tickIn{ from{ opacity:0; transform:scale(.9); transform-origin:150px 128px; } }
+  /* 設定画面 */
+  .vs-title{ margin:6px 0 4px; font-size:1.3rem; letter-spacing:.14em; text-align:center; }
+  .vs-card{ display:flex; flex-direction:column; gap:10px; padding:14px 16px; }
+  .vs-h{ font-size:.78rem; letter-spacing:.14em; color:#8591a8; font-weight:700; }
+  .vs-opts{ display:flex; gap:10px; flex-wrap:wrap; }
+  .vs-opts button{ display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:4px; font-weight:700; letter-spacing:.06em; transition:transform .15s, box-shadow .2s, border-color .2s; }
+  .vs-opts button:hover{ transform:translateY(-1px); }
+  .vs-opts button.on{ background:#0f2038; color:#fff; border-color:#2a7aa8; box-shadow:0 0 14px rgba(53,196,240,.35), inset 0 0 8px rgba(53,196,240,.12); }
+  .sw{ width:34px; height:14px; border-radius:2px; display:inline-block; border:1px solid rgba(0,0,0,.5); }
+  .sw-rose{ background:linear-gradient(90deg,#3b251b,#4e3527,#38231a); } .sw-maple{ background:linear-gradient(90deg,#e7c785,#d9b06a,#ecce90); }
+  @media (max-width:1100px){
+    .topbar{ flex-wrap:wrap; row-gap:8px; }
+    .tb-nav{ display:flex !important; order:3; flex:0 0 100%; margin:0; justify-content:space-between; }
+    .tb-nav button{ flex:1; padding:8px 4px; font-size:.68rem; letter-spacing:.04em; }
+  }
+  @media (max-width:560px){ .mod-head{ flex-wrap:wrap; } .mod-opts{ width:100%; margin-left:0; justify-content:flex-end; flex-wrap:wrap; } .mod-title{ flex:1; } }
+  @media (prefers-reduced-motion:reduce){ body.vswitch *, body.vleave *{ animation:none !important; } .tb-ind{ transition:none; } }
 </style>
 </head>
 <body>
@@ -1101,13 +1153,15 @@ registerProcessor('fbt-nam', N);
     <button id="manualBtn" class="help-btn" type="button" aria-label="マニュアルを開く">📖 マニュアル</button>
   </div>
 </header>
-<dialog id="settingsDialog" class="settings-dlg">
-  <h3>⚙ SETTINGS</h3>
-  <label class="set-row">言語 / Language <select id="langSelect2"><option value="ja">日本語</option><option value="en">English</option></select></label>
-  <label class="set-row">指板 / Fretboard <select id="boardSel"><option value="rose">Rosewood</option><option value="maple">Maple</option></select></label>
-  <div class="set-row"><button type="button" id="setResetBtn">学習データをリセット</button></div>
-  <div class="set-row"><button type="button" id="setCloseBtn">閉じる</button></div>
-</dialog>
+<main id="viewSettings" class="view-settings">
+  <h2 class="vs-title">⚙ SETTINGS</h2>
+  <section class="vs-card"><div class="vs-h">言語 / Language</div>
+    <div class="vs-opts" id="langOpts"><button type="button" data-v="ja">日本語</button><button type="button" data-v="en">English</button></div></section>
+  <section class="vs-card"><div class="vs-h">指板 / Fretboard</div>
+    <div class="vs-opts" id="boardOpts"><button type="button" data-v="rose"><i class="sw sw-rose"></i>Rosewood</button><button type="button" data-v="maple"><i class="sw sw-maple"></i>Maple</button></div></section>
+  <section class="vs-card"><div class="vs-h">学習データ</div>
+    <div class="vs-opts"><button type="button" id="setResetBtn">学習データをリセット</button></div></section>
+</main>
 <div class="app">
   <h1>ギター指板トレーナー</h1>
   <p class="subtitle">指板の音名トレーニング＆メトロノーム</p>
@@ -1503,20 +1557,42 @@ registerProcessor('fbt-nam', N);
   langSelect.addEventListener('change', ()=> I18N.set(langSelect.value));
   // 枠の外（背景）をタップしても閉じる
   manualDialog.addEventListener('click', e=>{ if(e.target === manualDialog) manualDialog.close(); });
-  const setDlg = document.getElementById('settingsDialog'), langSel2 = document.getElementById('langSelect2');
-  langSel2.value = I18N.lang; langSel2.addEventListener('change', ()=> I18N.set(langSel2.value));
-  const boardSel = document.getElementById('boardSel'); boardSel.value = BOARD.get(); boardSel.addEventListener('change', ()=> BOARD.set(boardSel.value));
-  document.getElementById('setCloseBtn').addEventListener('click', ()=> setDlg.close());
-  setDlg.addEventListener('click', e=>{ if(e.target === setDlg) setDlg.close(); });
-  document.getElementById('setResetBtn').addEventListener('click', ()=>{ setDlg.close(); document.getElementById('resetDataBtn').click(); });
-  const navBtns = document.querySelectorAll('.tb-nav button');
-  navBtns.forEach(b=> b.addEventListener('click', ()=>{
-    const k = b.dataset.nav;
-    if(k === 'settings'){ if(setDlg.showModal) setDlg.showModal(); else setDlg.setAttribute('open',''); return; }
-    navBtns.forEach(x=> x.classList.toggle('on', x === b));
-    const target = k === 'amp' ? document.getElementById('sideRack') : document.querySelector('.app');
-    if(target) target.scrollIntoView({ behavior:'smooth', block:'start' });
-  }));
+  function markOpts(box, v){ box.querySelectorAll('button').forEach(x=> x.classList.toggle('on', x.dataset.v === v)); }
+  const langOpts = document.getElementById('langOpts'), boardOpts = document.getElementById('boardOpts');
+  markOpts(langOpts, I18N.lang); markOpts(boardOpts, BOARD.get());
+  langOpts.addEventListener('click', e=>{ const b = e.target.closest('button'); if(b && b.dataset.v !== I18N.lang) I18N.set(b.dataset.v); });
+  boardOpts.addEventListener('click', e=>{ const b = e.target.closest('button'); if(b){ BOARD.set(b.dataset.v); markOpts(boardOpts, b.dataset.v); } });
+  document.getElementById('setResetBtn').addEventListener('click', ()=> document.getElementById('resetDataBtn').click());
+  // ---- 画面切り替え（タブ） ----
+  const navBox = document.querySelector('.tb-nav');
+  const navBtns = navBox.querySelectorAll('button');
+  const ind = document.createElement('span'); ind.className = 'tb-ind'; navBox.prepend(ind);
+  const VIEWS = ['amp','practice','settings'];
+  let view = null, switching = false;
+  function moveInd(){
+    const b = navBox.querySelector('button.on'); if(!b) return;
+    ind.style.width = b.offsetWidth + 'px'; ind.style.transform = 'translateX(' + b.offsetLeft + 'px)';
+  }
+  function setView(v, instant){
+    if(!VIEWS.includes(v) || v === view || switching) return;
+    const apply = ()=>{
+      view = v; document.body.dataset.view = v;
+      navBtns.forEach(x=> x.classList.toggle('on', x.dataset.nav === v)); moveInd();
+      try{ localStorage.setItem('fbt_view', v); }catch(e){}
+      window.scrollTo({ top:0 });
+      if(!instant){ document.body.classList.add('vswitch'); setTimeout(()=> document.body.classList.remove('vswitch'), 1000); }
+      window.dispatchEvent(new Event('resize'));
+    };
+    if(instant || !view){ apply(); return; }
+    switching = true; document.body.classList.add('vleave');
+    setTimeout(()=>{ document.body.classList.remove('vleave'); switching = false; apply(); }, 180);
+  }
+  navBtns.forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.nav)));
+  window.addEventListener('resize', moveInd);
+  window.addEventListener('load', moveInd);
+  let v0 = 'practice'; try{ v0 = localStorage.getItem('fbt_view') || 'practice'; }catch(e){}
+  setView(VIEWS.includes(v0) ? v0 : 'practice', true);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
   document.getElementById('tbTuner').addEventListener('click', ()=> document.getElementById('tunerBtn').click());
   I18N.apply();
 })();
@@ -3643,7 +3719,6 @@ registerProcessor('fbt-nam', N);
   async function setAmp(on){
     if(!on){
       amp.on = false; ampTeardown(); micRelease();
-      if(!PC_MQ.matches) ampPanel.classList.add('hidden');
       ampUpdateUI(); return;
     }
     if(amp.on) return;
@@ -3655,14 +3730,8 @@ registerProcessor('fbt-nam', N);
   }
   ampFoldBtn.addEventListener('click', ()=> ampPanel.classList.toggle('hidden'));
   ampBtn.addEventListener('click', ()=>{ setAmp(!amp.on); });
-  // PCでは左サイドに常時表示、スマホでは元の位置（縦レイアウト）に戻す
   const sideRack = document.getElementById('sideRack');
-  const rackSlot = document.getElementById('rackSlot');
-  function placeRack(){
-    if(PC_MQ.matches) document.getElementById('topbar').after(sideRack); else rackSlot.appendChild(sideRack);
-  }
-  PC_MQ.addEventListener('change', placeRack);
-  placeRack();
+  document.getElementById('topbar').after(sideRack);
   ampUpdateUI();
 
   // ---------- チューナー ----------
