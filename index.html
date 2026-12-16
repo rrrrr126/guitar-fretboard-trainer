@@ -651,7 +651,6 @@ window.BOARD = (function(){
       padding:12px; background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; }
     .side-rack .rack-bar{ margin-top:0; }
     #ampPanel.hidden{ display:flex; } #tunerPanel.hidden{ display:block; }
-    #ampPanel.inactive{ opacity:.55; }
     .gvol-wrap.hidden{ display:inline-flex; opacity:.45; pointer-events:none; }
     #ampFoldBtn{ display:none !important; }
     .tuner{ margin-top:10px; }
@@ -868,12 +867,12 @@ window.BOARD = (function(){
   body.vswitch .side-rack > :nth-child(3), body.vswitch .app > :nth-child(3), body.vswitch .view-settings > :nth-child(3){ animation-delay:.1s; }
   body.vswitch .side-rack > :nth-child(4), body.vswitch .app > :nth-child(4), body.vswitch .view-settings > :nth-child(4){ animation-delay:.15s; }
   body.vswitch .app > :nth-child(n+5){ animation-delay:.2s; }
-  @keyframes cardIn{ from{ opacity:0; transform:translateY(22px) scale(.97); filter:blur(5px); } to{ opacity:1; transform:none; filter:none; } }
+  @keyframes cardIn{ from{ opacity:0; transform:translateY(22px) scale(.97); filter:blur(5px); } to{ opacity:1; transform:none; } }
   body.vswitch .rack-list > .rack-mod{ animation:modIn .65s cubic-bezier(.2,.9,.25,1) both; }
   body.vswitch .rack-list > .rack-mod:nth-child(1){ animation-delay:.12s; } body.vswitch .rack-list > .rack-mod:nth-child(2){ animation-delay:.2s; }
   body.vswitch .rack-list > .rack-mod:nth-child(3){ animation-delay:.28s; } body.vswitch .rack-list > .rack-mod:nth-child(4){ animation-delay:.36s; }
   body.vswitch .rack-list > .rack-mod:nth-child(n+5){ animation-delay:.44s; }
-  @keyframes modIn{ from{ opacity:0; transform:translateX(-36px) scale(.98); filter:blur(4px); } to{ opacity:1; transform:none; filter:none; } }
+  @keyframes modIn{ from{ opacity:0; transform:translateX(-36px) scale(.98); filter:blur(4px); } to{ opacity:1; transform:none; } }
   body.vswitch .knob-arc{ animation:arcIn .9s .3s cubic-bezier(.2,.9,.25,1) both; }
   @keyframes arcIn{ from{ stroke-dasharray:0 100 !important; opacity:.2; } }
   body.vswitch .tuner-ticks, body.vswitch #tunerTicks{ animation:tickIn .8s .2s ease-out both; }
@@ -910,6 +909,30 @@ window.BOARD = (function(){
   .tuner-info{ flex-direction:row !important; justify-content:center; gap:44px !important; font-size:.8rem !important; color:#aab6d3 !important; margin-top:0 !important; min-height:20px !important; }
   .tuner-strings span{ background:transparent !important; width:26px; height:26px; }
   .tuner-strings span.on{ background:rgba(53,196,240,.08) !important; color:#fff !important; border-color:#35c4f0 !important; box-shadow:0 0 10px rgba(53,196,240,.55), inset 0 0 6px rgba(53,196,240,.25) !important; }
+
+  /* ===== 電源オフの見た目（発光・影を全て消して消灯状態に）／チューナーのA4・ミュート ===== */
+  .pwr-off{ filter:grayscale(1) brightness(.6); transition:filter .5s ease; }
+  .pwr-off *, .pwr-off *::before, .pwr-off *::after{ box-shadow:none !important; text-shadow:none !important; filter:none !important; }
+  .pwr-off #tunerTicks path[filter]{ display:none; }
+  .pwr-off .tuner-needle{ opacity:0; }
+  .pwr-off .tuner-note{ opacity:.25; }
+  .pwr-flash{ animation:pwrOn .7s ease-out; }
+  @keyframes pwrOn{ 0%{ filter:brightness(2.4) saturate(1.6); } 100%{ filter:none; } }
+  .tuner-title{ display:grid !important; grid-template-columns:1fr auto 1fr; align-items:center; padding:7px 14px !important; text-align:center; }
+  .tt-name{ font-size:.82rem; letter-spacing:.2em; font-weight:700; color:#dbe4fa; }
+  .tt-left{ display:flex; align-items:center; gap:5px; justify-self:start; }
+  .tt-right{ display:flex; align-items:center; gap:8px; justify-self:end; cursor:pointer; }
+  .tt-l{ font-size:.62rem; letter-spacing:.12em; color:#8c99b5; font-weight:700; }
+  .a4-btn{ width:22px; height:22px; padding:0 !important; border-radius:3px !important; line-height:1; font-size:.95rem; background:#111a2c; }
+  #a4Input{ width:48px; padding:3px 4px; text-align:center; font:inherit; font-size:.8rem; color:#e6ebf5; background:#080c17; border:1px solid #243148; border-radius:3px; -moz-appearance:textfield; }
+  #a4Input::-webkit-outer-spin-button, #a4Input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .tt-right input{ position:absolute; opacity:0; pointer-events:none; }
+  .sw-track{ position:relative; width:34px; height:18px; border-radius:9px; background:#0b1120; border:1px solid #2b3a5c; transition:background .2s, border-color .2s; }
+  .sw-track::after{ content:''; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%; background:#6f7fa3; transition:transform .2s, background .2s; }
+  .tt-right input:checked + .sw-track{ background:#0f3a52; border-color:#2a9fd0; }
+  .tt-right input:checked + .sw-track::after{ transform:translateX(16px); background:#7fe8ff; }
+  .tt-right input:focus-visible + .sw-track{ outline:2px solid #35c4f0; }
+  @media (max-width:560px){ .tt-left .tt-l:last-child{ display:none; } #a4Input{ width:40px; } }
 </style>
 </head>
 <body>
@@ -1165,7 +1188,6 @@ registerProcessor('fbt-nam', N);
   </nav>
   <div class="tb-right">
     <label class="gvol-wrap hidden" id="gvolWrap"><span class="gv-t">OUTPUT LEVEL</span><span class="gv-r">🔈 <input type="range" id="ampGVol" min="0" max="100" value="70" aria-label="Volume"></span></label>
-    <button type="button" class="tb-tuner" id="tbTuner" title="TUNER"><span class="gv-t">TUNER</span><span><b id="tbTunerNote">–</b> <i id="tbTunerDot"></i></span></button>
     <button id="manualBtn" class="help-btn" type="button" aria-label="マニュアルを開く">📖 マニュアル</button>
   </div>
 </header>
@@ -1250,8 +1272,12 @@ registerProcessor('fbt-nam', N);
       <button id="ampBtn" type="button">🔊 アンプ</button>
       <button id="ampFoldBtn" type="button" class="hidden" aria-label="パネルを開閉">▾</button>
     </div>
-  <section id="tunerPanel" class="tuner hidden">
-    <div class="tuner-title">TUNER</div>
+  <section id="tunerPanel" class="tuner hidden pwr-off">
+    <div class="tuner-title">
+      <div class="tt-left"><span class="tt-l">A4</span><button type="button" class="a4-btn" id="a4Minus" aria-label="A4 -1Hz">−</button><input id="a4Input" type="number" min="400" max="480" step="1" value="440" aria-label="Reference pitch"><button type="button" class="a4-btn" id="a4Plus" aria-label="A4 +1Hz">+</button><span class="tt-l">Hz</span></div>
+      <span class="tt-name">TUNER</span>
+      <label class="tt-right"><span class="tt-l">MUTE</span><input type="checkbox" id="tunerMute"><i class="sw-track"></i></label>
+    </div>
     <div class="tuner-wrap">
       <svg class="tuner-gauge" viewBox="0 -14 400 112" aria-hidden="true">
         <text x="200" y="-3" class="tg-cap" text-anchor="middle">Cents</text>
@@ -1611,7 +1637,6 @@ registerProcessor('fbt-nam', N);
   let v0 = 'practice'; try{ v0 = localStorage.getItem('fbt_view') || 'practice'; }catch(e){}
   setView(VIEWS.includes(v0) ? v0 : 'practice', true);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
-  document.getElementById('tbTuner').addEventListener('click', ()=> document.getElementById('tunerBtn').click());
   I18N.apply();
 })();
 </script>
@@ -3097,6 +3122,9 @@ registerProcessor('fbt-nam', N);
   const PC_MQ = window.matchMedia('(min-width: 1100px)');
   const amp = { on:false, rts:[], vol:null, head:null };
   const tuner = { on:false, timer:null, lastAt:0, cents:0 };
+  let A4 = 440, tunerMute = false;
+  try{ const a = +localStorage.getItem('fbt_a4'); if(a >= 400 && a <= 480) A4 = a; tunerMute = localStorage.getItem('fbt_tuner_mute') === '1'; }catch(e){}
+  function pwrFlash(el, on){ if(!on) return; el.classList.add('pwr-flash'); setTimeout(()=> el.classList.remove('pwr-flash'), 700); }
 
   const WORKLET_SRC = document.getElementById('workletSrc').textContent;
   const WASM_B64 = 'AGFzbQEAAAABCQFgBX9/f39/AAIMAQNlbnYDbWVtAgABAwIBAAcGAQJtdgAACpQBAZEBAgJ/AXsDQP0MAAAAAAAAAAAAAAAAAAAAACEHIAEhBiAEIQUCQANAIAVFDQEgByAA/QAEACAG/QAEAP3mAf3kASEHIABBEGohACAGQRBqIQYgBUEBayEFDAALCyACIAIqAgAgB/0fACAH/R8BkiAH/R8CIAf9HwOSkpI4AgAgAkEEaiECIANBAWshAyADDQALCw==';
@@ -3404,7 +3432,7 @@ registerProcessor('fbt-nam', N);
     mic.src.connect(head); amp.head = head;
     amp.rts.forEach((rt, i)=> rt.out.connect(i+1 < amp.rts.length ? amp.rts[i+1].in : amp.vol));
   }
-  function volApply(){ if(amp.vol) amp.vol.gain.setTargetAtTime(Math.pow(gvol, 2)*2.0, mic.ctx.currentTime, 0.015); }
+  function volApply(){ if(amp.vol) amp.vol.gain.setTargetAtTime((tuner.on && tunerMute) ? 0 : Math.pow(gvol, 2)*2.0, mic.ctx.currentTime, 0.015); }
   async function rebuildRack(){
     amp.rts.forEach(disposeRT); amp.rts = [];
     for(const inst of rack) amp.rts.push(await buildRT(inst));
@@ -3723,7 +3751,7 @@ registerProcessor('fbt-nam', N);
     ampBtn.classList.toggle('active', amp.on);
     ampFoldBtn.classList.toggle('hidden', !amp.on);
     gvolWrap.classList.toggle('hidden', !amp.on);
-    ampPanel.classList.toggle('inactive', !amp.on);
+    ampPanel.classList.toggle('pwr-off', !amp.on); pwrFlash(ampPanel, amp.on);
     const st = document.getElementById('tbStatus');
     if(st){
       if(amp.on && mic.ctx){
@@ -3760,7 +3788,6 @@ registerProcessor('fbt-nam', N);
   const tunerNeedle = document.getElementById('tunerNeedle');
   const tunerInfo = document.getElementById('tunerInfo');
   const tunerStrings = document.getElementById('tunerStrings');
-  const tbTunerNote = document.getElementById('tbTunerNote'), tbTunerDot = document.getElementById('tbTunerDot');
   (function(){ // 浅く広い扇形メーター（細い弧＋外側に向かう目盛り＋中央のシアン発光）
     const K = 0.62, CX = 200, CY = 350, RL = 326;
     const pt = (c, r)=>{ const a = c*K*Math.PI/180; return [CX+r*Math.sin(a), CY-r*Math.cos(a)]; };
@@ -3798,7 +3825,7 @@ registerProcessor('fbt-nam', N);
   function tunerIdle(){
     tunerNote.className = 'tuner-note idle';
     tunerLetter.textContent = '–'; tunerSolfege.textContent = ''; tunerOct.textContent = '';
-    tunerGauge(0, false); tbTunerNote.textContent = '–';
+    tunerGauge(0, false);
     tunerInfo.textContent = ''; tunerRenderStrings(-1);
   }
   function tunerTick(){
@@ -3813,7 +3840,7 @@ registerProcessor('fbt-nam', N);
       return;
     }
     tuner.lastAt = Date.now();
-    const exact = 69 + 12*Math.log2(r.freq/440);
+    const exact = 69 + 12*Math.log2(r.freq/A4);
     const tg = tunerStringTargets();
     let bi = -1, bd = 1e9;
     tg.forEach((x,i)=>{ const d = Math.abs(exact - x.midi); if(d < bd){ bd = d; bi = i; } });
@@ -3828,7 +3855,7 @@ registerProcessor('fbt-nam', N);
     tunerNote.className = 'tuner-note' + (ok ? ' ok' : '');
     tunerLetter.textContent = name; tunerOct.textContent = oct;
     tunerSolfege.textContent = IS_JA ? SOLFEGE[name] : '';
-    tunerGauge(c, ok); tbTunerNote.textContent = name + ' (440Hz)';
+    tunerGauge(c, ok);
     const sign = tuner.cents > 0 ? '+' : '';
     tunerInfo.innerHTML = `<span>${r.freq.toFixed(1)} Hz</span><span>${sign}${Math.round(tuner.cents)} cents</span>`;
     tunerRenderStrings(bi);
@@ -3844,10 +3871,27 @@ registerProcessor('fbt-nam', N);
       clearInterval(tuner.timer); tuner.timer = null;
       micRelease();
     }
-    tunerBtn.classList.toggle('active', tuner.on); tbTunerDot.classList.toggle('on', tuner.on);
-    if(!tuner.on) tbTunerNote.textContent = '–';
+    tunerBtn.classList.toggle('active', tuner.on);
+    tunerPanel.classList.toggle('pwr-off', !tuner.on); pwrFlash(tunerPanel, tuner.on);
+    if(amp.vol && mic.ctx) volApply();
   }
   tunerBtn.addEventListener('click', ()=> setTuner(!tuner.on));
+  const a4Input = document.getElementById('a4Input'), tunerMuteSw = document.getElementById('tunerMute');
+  function a4Set(v){
+    v = Math.max(400, Math.min(480, Math.round(+v) || 440));
+    A4 = v; a4Input.value = v;
+    try{ localStorage.setItem('fbt_a4', String(v)); }catch(e){}
+  }
+  a4Set(A4);
+  a4Input.addEventListener('change', ()=> a4Set(a4Input.value));
+  document.getElementById('a4Minus').addEventListener('click', ()=> a4Set(A4-1));
+  document.getElementById('a4Plus').addEventListener('click', ()=> a4Set(A4+1));
+  tunerMuteSw.checked = tunerMute;
+  tunerMuteSw.addEventListener('change', ()=>{
+    tunerMute = tunerMuteSw.checked;
+    try{ localStorage.setItem('fbt_tuner_mute', tunerMute ? '1' : '0'); }catch(e){}
+    if(amp.vol && mic.ctx) volApply();
+  });
   function micRelease(){ if(!state.micMode && !amp.on && !tuner.on) stopMic(); }
   tunerIdle();
 
@@ -3892,7 +3936,7 @@ registerProcessor('fbt-nam', N);
 
     const r = yinDetect(mic.buf.subarray(mic.buf.length-2048), mic.ctx.sampleRate, mic.minFreq, 1400);
     if(!r || r.clarity < 0.8){ mic.stableMidi = null; mic.stableCount = 0; return; }
-    const exact = 69 + 12*Math.log2(r.freq/440);
+    const exact = 69 + 12*Math.log2(r.freq/A4);
     const midi = Math.round(exact);
     const cents = Math.round((exact-midi)*100);
     if(Math.abs(cents) > MIC_CENTS_MAX){ mic.stableMidi = null; mic.stableCount = 0; return; }
