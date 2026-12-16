@@ -3577,11 +3577,11 @@ registerProcessor('fbt-ps', PS);
     rt.apply = ()=>{
       if(sig !== sigOf()) rebuild();
       const m = sub, v = inst.p, k = m.kind, now = c.currentTime, t2 = v.dtone*v.dtone;
-      let time = 0.06*Math.pow(16, v.dtime), fb = v.dfb*0.85, tone = 1200 + t2*9000;
-      if(k === 'slap'){ time = 0.04 + v.dtime*0.13; fb = v.dfb*0.3; }
+      let time = delayTimeSec(k, v.dtime), fb = v.dfb*0.85, tone = 1200 + t2*9000;
+      if(k === 'slap'){ fb = v.dfb*0.3; }
       if(k === 'analog'){ tone = 800 + t2*4200; }
       if(k === 'tape'){ tone = 900 + t2*5100; }
-      if(k === 'reverse'){ time = 0.1 + v.dtime*1.1; fb = v.dfb*0.6; tone = 1500 + t2*8000; }
+      if(k === 'reverse'){ fb = v.dfb*0.6; tone = 1500 + t2*8000; }
       m.tone.frequency.value = tone; m.fb.gain.value = fb;
       m.dry.gain.value = 1;
       if(k !== 'dynamic') m.wet.gain.value = v.dmix;
@@ -3777,6 +3777,12 @@ registerProcessor('fbt-ps', PS);
     </svg>`;
   }
   function instById(id){ return rack.find(i=> i.id === id); }
+  // ディレイ TIME（ms）: モデルごとの範囲
+  function delayTimeSec(kind, v){ return kind === 'slap' ? 0.04 + v*0.13 : kind === 'reverse' ? 0.1 + v*1.1 : 0.06*Math.pow(16, v); }
+  function knobText(inst, key, val){
+    if(inst.type === 'delay' && key === 'dtime') return Math.round(delayTimeSec(modelKey(inst), val)*1000) + 'ms';
+    return Math.round(val*100)/10;
+  }
   function knobSet(inst, key, val, fromUser){
     val = Math.max(0, Math.min(1, val));
     inst.p[key] = val;
@@ -3784,7 +3790,7 @@ registerProcessor('fbt-ps', PS);
     k.rot.style.transform = `rotate(${-135 + 270*val}deg)`;
     const arc = k.el.querySelector('.knob-arc'); if(arc) arc.setAttribute('stroke-dasharray', (75*val).toFixed(2) + ' 100');
     k.el.querySelectorAll('.knob-tk').forEach(l=> l.setAttribute('opacity', (+l.dataset.i/10 <= val + 1e-6) ? '1' : '.25'));
-    k.val.textContent = Math.round(val*100)/10;
+    k.val.textContent = knobText(inst, key, val);
     k.el.setAttribute('aria-valuenow', Math.round(val*100));
     if(fromUser){
       if(inst.type === 'amp' && key in AMP_PRESETS.clean){ inst.x.preset = null; markOpts(inst); }
