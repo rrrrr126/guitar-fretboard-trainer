@@ -72,6 +72,7 @@
     // --- dynamic ---
     '🎤 実機モード':'🎤 Guitar mode',
     '🔊 アンプ':'🔊 Amp',
+    '🔇 ミュート':'🔇 Mute',
     'ドライブ':'Drive',
     '音量':'Volume',
     'イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）':'Headphones recommended (speakers will cause feedback)',
@@ -509,6 +510,9 @@
     background:repeating-linear-gradient(90deg,#1c1c1c 0 2px,#202020 2px 4px); border:2px solid #3a3a3a;
     box-shadow:inset 0 0 0 2px #0c0c0c, 0 3px 10px rgba(0,0,0,.45); user-select:none; -webkit-user-select:none; }
   .amp-panel.hidden{ display:none; }
+  #ampMuteBtn.hidden{ display:none; }
+  #ampMuteBtn.active{ background:#c0392b; color:#fff; border-color:#c0392b; }
+  .amp-lamp.muted{ background:#3a1a14; box-shadow:none; }
   .amp-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
   .amp-brand{ font-weight:800; letter-spacing:.14em; font-size:14px; color:#e8c872; }
   .amp-brand span{ font-weight:500; font-size:11px; color:#bbb; letter-spacing:.2em; margin-left:4px; }
@@ -591,6 +595,7 @@
     </div>
     <div class="control-group">
       <button id="ampBtn" type="button">🔊 アンプ</button>
+      <button id="ampMuteBtn" type="button" class="hidden">🔇 ミュート</button>
     </div>
   </section>
 
@@ -2349,7 +2354,8 @@
   const ampPanel = document.getElementById('ampPanel');
   const ampKnobsEl = document.getElementById('ampKnobs');
   const ampPresetsEl = document.getElementById('ampPresets');
-  const amp = { on:false, nodes:null };
+  const amp = { on:false, nodes:null, muted:false };
+  const ampMuteBtn = document.getElementById('ampMuteBtn');
   const AMP_KNOBS = [['gain','GAIN'],['bass','BASS'],['mid','MID'],['treble','TREBLE'],['reverb','REVERB'],['master','MASTER']];
   const AMP_PRESETS = {
     clean :{gain:.15,bass:.55,mid:.5,treble:.6,reverb:.35,master:.5},
@@ -2387,7 +2393,7 @@
     n.treble.gain.value = (v.treble-.5)*20;
     n.wet.gain.value = v.reverb*0.9;
     n.dry.gain.value = 1;
-    n.out.gain.value = Math.pow(v.master, 2)*1.6 / (1 + g*1.5);
+    n.out.gain.value = amp.muted ? 0 : Math.pow(v.master, 2)*1.6 / (1 + g*1.5);
   }
   function ampBuild(){
     const c = mic.ctx, n = {};
@@ -2467,19 +2473,27 @@
   });
   ampBuildUI();
 
+  function ampUpdateUI(){
+    ampBtn.classList.toggle('active', amp.on);
+    ampMuteBtn.classList.toggle('hidden', !amp.on);
+    ampMuteBtn.classList.toggle('active', amp.muted);
+    ampPanel.querySelector('.amp-lamp').classList.toggle('muted', amp.muted);
+  }
+  // 初回: アンプ起動してパネルを開く。以降: パネルの開閉だけ（閉じても音は鳴り続ける）
   async function setAmp(on){
     if(on){
       const ok = await startMic();
       if(!ok){ alert(t('マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。')); return; }
       amp.on = true; ampBuild();
-    }else{
-      amp.on = false; ampTeardown();
-      if(!state.micMode) stopMic();
+      ampPanel.classList.remove('hidden');
     }
-    ampBtn.classList.toggle('active', amp.on);
-    ampPanel.classList.toggle('hidden', !amp.on);
+    ampUpdateUI();
   }
-  ampBtn.addEventListener('click', ()=> setAmp(!amp.on));
+  ampMuteBtn.addEventListener('click', ()=>{ amp.muted = !amp.muted; ampApply(); ampUpdateUI(); });
+  ampBtn.addEventListener('click', ()=>{
+    if(!amp.on) setAmp(true);
+    else ampPanel.classList.toggle('hidden');
+  });
 
   function stopMic(){
     ampTeardown();
