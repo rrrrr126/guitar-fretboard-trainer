@@ -830,7 +830,7 @@ function namBuildLSTM(cfg, weights){
     return s;
   };
 }
-function namBuild(model, wmod){
+function namBuildOne(model, wmod){
   const w = Float32Array.from(model.weights);
   if(model.architecture === 'WaveNet'){
     if(wmod){ try{ return namBuildWaveNetWasm(model.config, w, wmod); }catch(e){ if(String(e.message).indexOf('weight') >= 0) throw e; } }
@@ -839,11 +839,35 @@ function namBuild(model, wmod){
   if(model.architecture === 'LSTM') return namBuildLSTM(model.config, w);
   throw new Error('unsupported architecture: ' + model.architecture);
 }
+// 戻り値 { fn, desc }。SlimmableContainer は、処理が間に合う最大のサブモデルを選ぶ
+function namBuild(model, wmod, benchMs){
+  if(model.architecture !== 'SlimmableContainer') return { fn: namBuildOne(model, wmod), desc: model.architecture };
+  const cfg = model.config || {};
+  const list = (cfg.submodels || cfg.models || []).map((e, i)=>({ m: e.model || e, v: (e.max_value != null ? e.max_value : i) }));
+  if(!list.length) throw new Error('SlimmableContainer has no submodels (' + Object.keys(cfg).join(',') + ')');
+  list.sort((a, b)=> b.v - a.v);                       // 大きい（高品質）ものから試す
+  const sr = (typeof sampleRate !== 'undefined') ? sampleRate : 48000;
+  const n = Math.floor(sr*0.06), budget = (benchMs != null ? benchMs : 60*0.6);   // 60ms分の音を36ms以内で処理できること
+  for(let i=0; i<list.length; i++){
+    const m = list[i].m, last = i === list.length-1;
+    let f;
+    try{ f = namBuildOne(m, wmod); }catch(e){ if(last) throw e; continue; }
+    if(!last){
+      let acc = 0;
+      for(let k=0;k<n*2;k++) acc += f(Math.sin(k*0.07)*0.3);   // ウォームアップ
+      const t0 = Date.now();
+      for(let k=0;k<n;k++) acc += f(Math.sin(k*0.07)*0.3);
+      if(Date.now() - t0 > budget) continue;             // 重すぎる → 一つ小さいモデルへ
+      f = namBuildOne(m, wmod);                          // 状態を初期化し直す
+    }
+    return { fn: f, desc: 'Slimmable ' + (i+1) + '/' + list.length + ' ' + m.architecture };
+  }
+}
 class N extends AudioWorkletProcessor{
   constructor(opts){ super(); this.fn = null; this.wmod = null;
     try{ const b = opts && opts.processorOptions && opts.processorOptions.wasm; if(b) this.wmod = new WebAssembly.Module(b); }catch(e){ this.wmod = null; }
     this.port.onmessage = e=>{
-      try{ this.fn = e.data.model ? namBuild(e.data.model, this.wmod) : null; this.port.postMessage({ok:true, wasm: !!this.wmod}); }
+      try{ const r = e.data.model ? namBuild(e.data.model, this.wmod) : null; this.fn = r ? r.fn : null; this.port.postMessage({ok:true, wasm: !!this.wmod, desc: r ? r.desc : ''}); }
       catch(err){ this.fn = null; this.port.postMessage({ok:false, error:String(err && err.message || err)}); }
     }; }
   process(inp, out){
@@ -2637,8 +2661,8 @@ registerProcessor('fbt-nam', N);
 
   // ---------- 実機モード: マイク入力でギターの単音を判定する ----------
   const MIC_RMS_GATE = 0.012;      // これ未満は無音扱い
-  const MIC_STABLE_OK = 4;         // 同じ音が続いたと見なすフレーム数（1フレーム=約25ms）
-  const MIC_STABLE_WRONG = 16;     // 違う音が続いたら不正解にするフレーム数
+  const MIC_STABLE_OK = 3;         // 同じ音が続いたと見なすフレーム数（1フレーム=約25ms）
+  const MIC_STABLE_WRONG = 12;     // 違う音が続いたら不正解にするフレーム数
   const MIC_CENTS_MAX = 40;        // 音程のずれがこれを超える検出は無視
   const mic = {
     ctx:null, stream:null, analyser:null, buf:null, timer:null, ready:false,
@@ -3026,7 +3050,7 @@ registerProcessor('fbt-nam', N);
     });
     if(!res.ok) throw new Error(res.error || 'load failed');
     n.namReady = true;
-    nam.info = (nam.model.architecture || '') + (res.wasm ? ' · WASM' : ' · JS');
+    nam.info = (res.desc || nam.model.architecture || '') + (res.wasm ? ' · WASM' : ' · JS');
     namRoute(); namUI();
   }
   function idbOp(op, key, val){
@@ -3048,7 +3072,7 @@ registerProcessor('fbt-nam', N);
     try{
       const text = await file.text();
       obj = JSON.parse(text);
-      if(!obj || !obj.architecture || !obj.config || !obj.weights) throw new Error('not a NAM file');
+      if(!obj || !obj.architecture || !obj.config || !(obj.weights || obj.config.submodels || obj.config.models)) throw new Error('not a NAM file');
     }catch(e){ alert(t('NAMモデルを読み込めませんでした') + ': ' + e.message); return; }
     const prev = { model:nam.model, name:nam.name, on:nam.on };
     nam.model = obj; nam.name = file.name.replace(/\.(nam|json)$/i,''); nam.on = true;
@@ -3295,7 +3319,15 @@ registerProcessor('fbt-nam', N);
     micLevelFill.style.width = Math.min(100, rms*600) + '%';
 
     // 新しく弾いた音（オンセット）だけを判定する。前の音の余韻は無視する。
-    const onset = rms > MIC_RMS_GATE && rms > mic.slowEnv*1.8;
+    // 立ち上がりの「最初の1回」だけをオンセットとする（アタック中に何度も発火して判定が遅れる／二重になるのを防ぐ）
+    const hi = rms > MIC_RMS_GATE && rms > mic.slowEnv*1.8;
+    let onset = false;
+    if(hi){
+      if(!mic.latched && Date.now() - (mic.onsetAt || 0) > 150){ onset = true; }
+      mic.latched = true;
+    }else{
+      mic.latched = false;
+    }
     mic.slowEnv = mic.slowEnv*0.95 + rms*0.05;
     const hasQuestion = state.reverseMode ? reverseState.targets.length>0 : !!state.current;
     if(!state.micMode || state.answered || state.idle || !hasQuestion) return;
@@ -3305,7 +3337,7 @@ registerProcessor('fbt-nam', N);
     }
     if(!mic.heard) return;
     if(rms < MIC_RMS_GATE){ mic.stableMidi = null; mic.stableCount = 0; return; }
-    if(Date.now() - mic.onsetAt < 50) return;   // ピッキング直後の不安定な部分は飛ばす
+    if(Date.now() - mic.onsetAt < 35) return;   // ピッキング直後の不安定な部分は飛ばす
 
     const r = yinDetect(mic.buf.subarray(mic.buf.length-2048), mic.ctx.sampleRate, mic.minFreq, 1400);
     if(!r || r.clarity < 0.8){ mic.stableMidi = null; mic.stableCount = 0; return; }
