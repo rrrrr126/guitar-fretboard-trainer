@@ -126,7 +126,7 @@ window.BOARD = (function(){
     '保存済みのNAM「{n}」を削除しますか？':'Delete saved NAM "{n}"?',
     'ノイズゲート':'Noise gate',
     'ストンプ（OD / DIST / FUZZ）':'Stomp (OD / DIST / FUZZ)',
-    'アンプ（TUBE 50）':'Amp (TUBE 50)',
+    'アンプ（TWIN / PLEXI / JCM ほか）':'Amp (TWIN / PLEXI / JCM etc.)',
     'NAMローダー':'NAM loader',
     'モジュレーション':'Modulation',
     'ディレイ':'Delay',
@@ -958,6 +958,26 @@ window.BOARD = (function(){
   #micModeBtn.active:hover{ background:linear-gradient(180deg,#ffd466,#f5b02e); color:#2a1d00; border-color:#ffd88a; }
 
   .fx-model{ font-size:.72rem; letter-spacing:.08em; font-weight:700; padding:5px 8px; border-radius:3px; background:#080c17; border:1px solid color-mix(in srgb, var(--mc) 55%, #243148); color:#e6ebf5; min-width:104px; }
+
+  /* ---- アンプモデル別の筐体イメージ ---- */
+  .rack-mod[data-mod=amp][data-amp]{ transition:background .5s, border-color .5s; }
+  .rack-mod[data-mod=amp][data-amp=twin]{ --mc:#b9c9da;
+    background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 18%), repeating-linear-gradient(45deg,#1a1c20 0 2px,#121418 2px 4px); border-color:#8a96a6; box-shadow:inset 0 0 0 3px #0b0c0e, inset 0 -26px 40px -20px rgba(140,170,210,.22), 0 4px 16px rgba(0,0,0,.5); }
+  .rack-mod[data-mod=amp][data-amp=deluxe]{ --mc:#e0cf9f;
+    background:linear-gradient(180deg,rgba(230,210,150,.10),transparent 25%), repeating-linear-gradient(45deg,#1d1a17 0 2px,#13110f 2px 4px); border-color:#8d7b53; box-shadow:inset 0 0 0 3px #0e0c0a, inset 0 -24px 36px -20px rgba(200,170,100,.25), 0 4px 16px rgba(0,0,0,.5); }
+  .rack-mod[data-mod=amp][data-amp=tweed]{ --mc:#f0c36a;
+    background:repeating-linear-gradient(0deg,rgba(255,225,150,.07) 0 1px,transparent 1px 4px), repeating-linear-gradient(90deg,rgba(60,35,10,.35) 0 2px,rgba(210,165,80,.12) 2px 5px), linear-gradient(180deg,#5a4320,#3f2d14); border-color:#a17c3a; box-shadow:inset 0 0 0 3px #2c1e0b, inset 0 0 40px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.5); }
+  .rack-mod[data-mod=amp][data-amp=plexi]{ --mc:#e6c46a;
+    background:linear-gradient(180deg,rgba(235,200,110,.20) 0,rgba(235,200,110,.04) 38px,transparent 38px), repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px), #14110b; border-color:#b89545; box-shadow:inset 0 3px 0 #efe6c8, inset 0 0 0 4px #0b0905, 0 4px 16px rgba(0,0,0,.55); }
+  .rack-mod[data-mod=amp][data-amp=jcm800]{ --mc:#e9b84a;
+    background:linear-gradient(180deg,rgba(240,190,80,.24) 0,rgba(240,190,80,.05) 44px,transparent 44px), repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 2px), #0f0d09; border-color:#caa244; box-shadow:inset 0 2px 0 #f6e9bf, inset 0 -3px 0 #8b6a1c, inset 0 0 0 4px #070604, 0 4px 18px rgba(0,0,0,.6); }
+  .rack-mod[data-mod=amp][data-amp=ac30]{ --mc:#f0cf94;
+    background:repeating-linear-gradient(45deg,rgba(255,220,160,.09) 0 2px,transparent 2px 7px), repeating-linear-gradient(-45deg,rgba(0,0,0,.28) 0 2px,transparent 2px 7px), linear-gradient(180deg,#5a3c22,#3a2615); border-color:#b38a55; box-shadow:inset 0 0 0 3px #24160a, inset 0 0 38px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.5); }
+  .rack-mod[data-mod=amp][data-amp=jc120]{ --mc:#d3dbe6;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px), linear-gradient(180deg,#3a4049,#23272e 60%,#1a1d22); border-color:#97a3b3; box-shadow:inset 0 2px 0 rgba(255,255,255,.28), inset 0 -3px 0 #0d0f12, 0 4px 16px rgba(0,0,0,.5); }
+  .rack-mod[data-mod=amp][data-amp=recto]{ --mc:#ff5a4d;
+    background:radial-gradient(ellipse at 100% 0,rgba(255,60,40,.22),transparent 55%), repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 5px), #08090a; border-color:#7a2a26; box-shadow:inset 0 0 0 3px #000, inset 0 2px 0 rgba(255,255,255,.35), inset 0 -20px 40px -22px rgba(255,60,40,.35), 0 4px 18px rgba(0,0,0,.65); }
+  .amp-model{ margin-right:6px; }
 </style>
 </head>
 <body>
@@ -3236,6 +3256,20 @@ registerProcessor('fbt-ps', PS);
   const bdCurve = () => shaperCurve(x=> x>0 ? Math.tanh(x*2.2)/Math.tanh(2.2) : Math.tanh(x*3.2)/Math.tanh(3.2)*0.92);
 
   // ---- モジュール定義 ----
+  // アンプモデル: hp=入力HPF, gm=プリゲイン倍率, ck=歪みの深さ, as=非対称度, bf/mf/mq/tf=トーン周波数, cab=キャビLPF, rev=リバーブ量, oc=出力補正,
+  // d=切替時のノブ初期値 [gain,bass,mid,treble,reverb,master]
+  const AMP_MODELS = {
+    tube50:{label:'TUBE 50',  hp:70, gm:18,ck:11,as:.12,bf:120,mf:750, mq:.9, tf:2800,cab:4800,rev:.9, oc:1.5, d:[.5,.5,.6,.55,.25,.5]},
+    twin:  {label:'TWIN',     hp:90, gm:6, ck:4, as:.02,bf:100,mf:420, mq:.8, tf:4200,cab:6800,rev:1.3,oc:.5, d:[.25,.55,.35,.6,.4,.55]},
+    deluxe:{label:'DELUXE',   hp:80, gm:10,ck:7, as:.08,bf:120,mf:650, mq:.9, tf:3200,cab:5400,rev:1.0,oc:.9, d:[.4,.5,.5,.55,.3,.5]},
+    tweed: {label:'TWEED',    hp:95, gm:16,ck:9, as:.2, bf:150,mf:900, mq:1.2,tf:2200,cab:4200,rev:.45,oc:1.2,d:[.5,.5,.6,.5,.15,.5]},
+    plexi: {label:'PLEXI',    hp:100,gm:22,ck:12,as:.14,bf:110,mf:800, mq:.9, tf:3200,cab:5200,rev:.25,oc:1.7,d:[.55,.5,.65,.6,.12,.45]},
+    jcm800:{label:'JCM',      hp:115,gm:30,ck:18,as:.1, bf:110,mf:1000,mq:1,  tf:3600,cab:5000,rev:.2, oc:1.7,d:[.65,.5,.7,.6,.1,.4]},
+    ac30:  {label:'CHIME',    hp:120,gm:16,ck:9, as:.1, bf:130,mf:1400,mq:1.1,tf:4500,cab:6200,rev:1.0,oc:1.1,d:[.45,.45,.55,.7,.4,.5]},
+    jc120: {label:'JAZZ CLEAN',hp:80,gm:5, ck:3.5,as:0, bf:100,mf:600, mq:.7, tf:4200,cab:7500,rev:.8, oc:.45,d:[.2,.5,.5,.55,.3,.55]},
+    recto: {label:'MODERN HI-GAIN',hp:135,gm:40,ck:28,as:.06,bf:90,mf:520,mq:.8,tf:3600,cab:4600,rev:.15,oc:1.7,d:[.7,.6,.35,.6,.1,.4]}
+  };
+  const ampCurve = (k, as) => shaperCurve(x=> Math.tanh(x*k + as*k*x*x*(x>0?1:0)) / Math.tanh(k));
   const AMP_PRESETS = {
     clean :{gain:.15,bass:.55,mid:.5,treble:.6,reverb:.35,master:.5},
     crunch:{gain:.5, bass:.5, mid:.6,treble:.55,reverb:.25,master:.5},
@@ -3246,7 +3280,7 @@ registerProcessor('fbt-ps', PS);
     stomp:{ title:'STOMP', sub:'ストンプ（OD / DIST / FUZZ）', color:'#7fcf6a', cols:3, knobs:[['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], x:{kind:'ts'},
       models:(()=>{ const k = [['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], m = {};
         [['ts','TS OVERDRIVE'],['bd','BLUES'],['sd1','OVERDRIVE'],['jan','BOUTIQUE'],['rat','RAT'],['ds1','DISTORTION'],['m104','DIST+'],['muff','MUFF'],['fuzz','FUZZ']].forEach(([a,b])=> m[a] = {label:b, knobs:k}); return m; })() },
-    amp  :{ title:'AMP', sub:'アンプ（TUBE 50）', color:'#e8c872', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch'} },
+    amp  :{ title:'AMP', sub:'アンプ（TWIN / PLEXI / JCM ほか）', color:'#e8c872', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch', model:'tube50'} },
     nam  :{ title:'NAM LOADER', sub:'NAMローダー', color:'#ff7a7a', cols:2, knobs:[['ngain','INPUT',.5],['nlevel','LEVEL',.5]], x:{modelId:null} },
     mod  :{ title:'MODULATION', sub:'モジュレーション', color:'#b07be0', cols:4, knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mmix','MIX',.5]], x:{kind:'chorus'},
       models:{
@@ -3400,19 +3434,23 @@ registerProcessor('fbt-ps', PS);
     const cab = c.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 4800; cab.Q.value = 0.7;
     const dry = c.createGain(), wet = c.createGain(), conv = c.createConvolver(), out = c.createGain();
     conv.buffer = makeImpulse(c);
+    sh.curve = ampCurve(12, .12);
     hp.connect(pre); pre.connect(sh); sh.connect(bass); bass.connect(midF); midF.connect(treble); treble.connect(cab);
     cab.connect(dry); dry.connect(out); conv.connect(wet); wet.connect(out);
     rt.core = { input:hp, output:out }; rt.nodes = [hp,pre,sh,bass,midF,treble,cab,dry,wet,conv,out];
-    let revOn = false, lastG = -1;
+    let revOn = false, lastG = -1, lastM = null;
     rt.apply = ()=>{
-      const v = inst.p, g = v.gain;
-      pre.gain.value = 1 + g*18;
-      if(g !== lastG){ lastG = g; sh.curve = driveCurve(1 + g*11); }
+      const v = inst.p, g = v.gain, mk = AMP_MODELS[inst.x.model] ? inst.x.model : 'tube50', M = AMP_MODELS[mk];
+      pre.gain.value = 1 + g*M.gm;
+      if(g !== lastG || mk !== lastM){
+        if(mk !== lastM){ hp.frequency.value = M.hp; bass.frequency.value = M.bf; midF.frequency.value = M.mf; midF.Q.value = M.mq; treble.frequency.value = M.tf; cab.frequency.value = M.cab; }
+        lastG = g; lastM = mk; sh.curve = ampCurve(1 + g*M.ck, M.as);
+      }
       bass.gain.value = (v.bass-.5)*20; midF.gain.value = (v.mid-.5)*18; treble.gain.value = (v.treble-.5)*20;
-      wet.gain.value = v.reverb*0.9; dry.gain.value = 1;
+      wet.gain.value = v.reverb*M.rev; dry.gain.value = 1;
       const want = v.reverb > 0.02;
       if(want !== revOn){ revOn = want; try{ if(want) cab.connect(conv); else cab.disconnect(conv); }catch(e){} }
-      out.gain.value = Math.pow(v.master, 2)*1.6 / (1 + g*1.5);
+      out.gain.value = Math.pow(v.master, 2)*1.6 / (1 + g*M.oc);
     };
   };
   BUILD.nam = async (c, rt, inst)=>{
@@ -3825,12 +3863,13 @@ registerProcessor('fbt-ps', PS);
   function optsHtml(inst){
     const mm = MODS[inst.type].models;
     if(mm) return '<select class="fx-model" aria-label="Effect model">' + Object.keys(mm).map(v=> `<option value="${v}">${mm[v].label}</option>`).join('') + '</select>';
-    if(inst.type === 'amp') return ['clean','crunch','lead'].map(v=> `<button type="button" data-k="preset" data-v="${v}">${v.toUpperCase()}</button>`).join('');
+    if(inst.type === 'amp') return '<select class="fx-model amp-model" aria-label="Amp model">' + Object.keys(AMP_MODELS).map(v=> `<option value="${v}">${AMP_MODELS[v].label}</option>`).join('') + '</select>' + ['clean','crunch','lead'].map(v=> `<button type="button" data-k="preset" data-v="${v}">${v.toUpperCase()}</button>`).join('');
     return '';
   }
   function markOpts(inst){
     inst.ui.el.querySelectorAll('[data-k]').forEach(b=> b.classList.toggle('on', inst.x[b.dataset.k] === b.dataset.v));
-    const ms = inst.ui.el.querySelector('select.fx-model'); if(ms) ms.value = modelKey(inst);
+    if(inst.type === 'amp'){ const mk = AMP_MODELS[inst.x.model] ? inst.x.model : 'tube50'; inst.ui.el.dataset.amp = mk; const br = inst.ui.el.querySelector('.amp-brand span'); if(br) br.textContent = AMP_MODELS[mk].label; const as = inst.ui.el.querySelector('select.amp-model'); if(as) as.value = mk; }
+    const ms = inst.ui.el.querySelector('select.fx-model:not(.amp-model)'); if(ms) ms.value = modelKey(inst);
   }
   function renderRack(){
     rackListEl.innerHTML = '';
@@ -3956,6 +3995,12 @@ registerProcessor('fbt-ps', PS);
   rackListEl.addEventListener('change', e=>{
     const el = e.target.closest('.rack-mod'); if(!el) return;
     const inst = instById(el.dataset.id); if(!inst) return;
+    if(e.target.classList.contains('amp-model')){
+      inst.x.model = e.target.value; inst.x.preset = null; inst.on = true;
+      AMP_MODELS[inst.x.model].d.forEach((v,i)=> knobSet(inst, ['gain','bass','mid','treble','reverb','master'][i], v, false));
+      markOpts(inst); const rt = rtOf(inst); if(rt) rt.apply();
+      renderRack(); rackSave(); return;
+    }
     if(e.target.classList.contains('fx-model')){
       inst.x.kind = e.target.value; inst.on = true;
       const rt = rtOf(inst); if(rt){ wireInner(rt); rt.apply(); }
