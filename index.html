@@ -61,6 +61,8 @@ window.BOARD = (function(){
     'フレット範囲':'Fret range',
     '〜':'–',
     '正解率:':'Accuracy:',
+    '正解率':'ACCURACY',
+    '問題数':'QUESTIONS',
     '問題数:':'Questions:',
     '青い印の位置の音名を答えてください':'Name the note at the blue marker',
     '見つけた:':'Found:',
@@ -776,6 +778,55 @@ window.BOARD = (function(){
   .rack-add > button{ padding:11px; font-size:.78rem; letter-spacing:.14em; font-weight:700; background:#101a33; border:1px solid #2b3a5c; color:#dbe4fa; border-radius:10px; }
   .rack-add > button:hover{ border-color:#35c4f0; color:#fff; }
   .rack-bar button{ border-radius:10px; padding:7px 14px; font-weight:700; letter-spacing:.04em; }
+
+  /* ===== UI v3: 無彩色寄りのチャコールネイビー、シャープな計器パネル ===== */
+  :root{ --bg:#090e1a; --panel:#0f1626; --panel-border:#1f2a3d; --text:#e6ebf5; --text-dim:#8591a8; --r:5px; }
+  body{ background:radial-gradient(1000px 500px at 15% -10%, #111a30 0%, transparent 60%), #090e1a; background-attachment:fixed; }
+  section, .tuner, .rack-presets, .rack-mod, .side-rack, .settings-dlg{ --hl:inset 0 1px 0 rgba(255,255,255,.06); }
+  section{ background:linear-gradient(180deg,#111827,#0d1422) !important; border:1px solid #1f2a3d; border-radius:var(--r); box-shadow:var(--hl), 0 2px 10px rgba(0,0,0,.45); }
+  select, button{ border-radius:4px; background:#111a2c; border:1px solid #243148; }
+  button:hover{ background:#18233a; border-color:#34456a; }
+  button.active, .tab-btn.active{ box-shadow:0 0 12px rgba(53,196,240,.4), inset 0 1px 0 rgba(255,255,255,.25); }
+  .topbar{ background:linear-gradient(180deg,#0e1525,#0a101d); border-bottom:1px solid #1c2740; }
+  .tb-nav{ border-radius:6px; background:#080c17; border:1px solid #1c2740; padding:3px; }
+  .tb-nav button{ border-radius:4px; }
+  .tb-nav button.on{ background:#0f2038; border-color:#2a7aa8; box-shadow:0 0 10px rgba(53,196,240,.3), inset 0 0 6px rgba(53,196,240,.12); }
+  .topbar .help-btn{ border-radius:4px; }
+  .tab-btn{ border-radius:5px; background:#0f1626; border:1px solid #1f2a3d; box-shadow:var(--hl); }
+  .mode-switch{ border-radius:5px !important; background:#080c17 !important; border:1px solid #1f2a3d !important; padding:2px !important; }
+  .mode-switch button{ border-radius:3px; letter-spacing:.12em; }
+  .mode-switch button.active{ background:#0f2038; border-color:#2a7aa8; }
+  /* 正解率／問題数の大型ディスプレイ */
+  .stats{ display:grid !important; grid-template-columns:repeat(2,1fr) auto; gap:0 !important; padding:8px 4px !important; text-align:center; }
+  .stats span{ display:flex; flex-direction:column; align-items:center; gap:0; font-size:.7rem; letter-spacing:.14em; color:#7e8aa6; padding:2px 12px; }
+  .stats span + span{ border-left:1px solid #1f2a3d; }
+  .stats b{ order:-1; font-size:1.9rem; line-height:1.15; color:#fff; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:0; text-shadow:0 0 12px rgba(53,196,240,.25); }
+  #modeLabel{ grid-column:1/-1; border:0 !important; padding-top:4px !important; font-size:.72rem !important; letter-spacing:.06em !important; color:var(--accent) !important; }
+  #modeLabel:empty{ display:none; }
+  .fretboard-wrap{ border-radius:5px; }
+  /* 音名キー（フラットなスクエア） */
+  .choice-btn{ border-radius:3px; min-width:60px; height:60px; background:#0d1526; border:1px solid #2a3750; box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+  .choice-btn:hover{ background:#122038; border-color:#35c4f0; box-shadow:0 0 10px rgba(53,196,240,.3); }
+  .choice-btn.correct{ background:var(--good); } .choice-btn.wrong{ background:var(--bad); }
+  /* ラック／チューナー */
+  .tuner{ border-radius:5px; background:linear-gradient(180deg,#111827,#0c1220) !important; border:1px solid #1f2a3d; box-shadow:var(--hl), 0 2px 10px rgba(0,0,0,.45); }
+  .rack-presets{ border-radius:5px; background:#0d1422; border:1px solid #1f2a3d; padding:6px; gap:5px; }
+  .rack-presets select, .nam-row select{ border-radius:3px; background:#080c17; border:1px solid #243148; }
+  .rack-presets button{ border-radius:3px; padding:6px 8px; }
+  .rack-list{ gap:6px; }
+  .rack-mod{ border-radius:5px; padding:8px 12px 8px; background:linear-gradient(180deg,#111827,#0c1220); border:1px solid color-mix(in srgb, var(--mc) 30%, #1f2a3d); border-left:3px solid var(--mc); box-shadow:var(--hl), 0 2px 10px rgba(0,0,0,.5); }
+  .mod-head{ margin-bottom:4px; }
+  .mod-opts .mv, .mod-opts .mod-del, .mod-opts button{ border-radius:3px; background:#111a2c; border:1px solid #243148; }
+  .mod-opts button.on{ background:var(--mc); border-color:var(--mc); color:#05080f; }
+  .nam-row .nam-load{ border-radius:3px; }
+  .rack-add > button{ border-radius:4px; background:#0d1422; border:1px solid #243148; }
+  .rack-bar button{ border-radius:5px; }
+  .tuner-strings span{ background:#0b1120; }
+  .weak-heat{ border-radius:3px; background:#080c17; }
+  .weak-heat i{ border-radius:1px; }
+  .settings-dlg{ border-radius:6px; background:#0f1626; border:1px solid #243148; }
+  .amp-panel .knob .knob-svg{ filter:drop-shadow(0 0 3px color-mix(in srgb, var(--mc) 50%, transparent)); }
+  .pulse-marker{ filter:drop-shadow(0 0 8px #35c4f0); }
 </style>
 </head>
 <body>
@@ -1161,8 +1212,8 @@ registerProcessor('fbt-nam', N);
   <section id="challengeStatus" class="challenge-status"></section>
 
   <section class="stats">
-    <span>正解率: <b id="accuracyText">--</b></span>
-    <span>問題数: <b id="attemptsText">0</b></span>
+    <span><b id="accuracyText">--</b>正解率</span>
+    <span><b id="attemptsText">0</b>問題数</span>
     <span id="modeLabel"></span>
   </section>
 
@@ -2138,8 +2189,8 @@ registerProcessor('fbt-nam', N);
     // fret wires (metallic double-stroke), spanning the tapered width at each fret's x
     for(let f=1; f<=12; f++){
       const x = fretWireX(f);
-      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#cfcfd3', 'stroke-width':3 }));
-      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#ffffff', 'stroke-width':1, opacity:0.55 }));
+      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#dfe3ea', 'stroke-width':3.4 }));
+      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#ffffff', 'stroke-width':1.2, opacity:0.95 }));
     }
 
     // nut
@@ -2249,6 +2300,7 @@ registerProcessor('fbt-nam', N);
         const ringColor = !state.answered ? 'var(--accent)' : (isLastAnswerCorrect ? 'var(--good)' : 'var(--bad)');
         svg.appendChild(svgEl('circle', { cx:x, cy:y, r:16, fill:'none', stroke: ringColor, 'stroke-width':3 }));
         if(!state.answered){
+          svg.appendChild(svgEl('circle', { cx:x, cy:y, r:16, fill: ringColor, opacity:0.6, style:'filter:drop-shadow(0 0 7px #35c4f0)' }));
           svg.appendChild(svgEl('circle', { cx:x, cy:y, r:16, fill: ringColor, opacity:0.25, class:'pulse-marker' }));
           const q = svgEl('text', { x, y:y+4, 'text-anchor':'middle', 'font-size':13, 'font-weight':'bold', fill:'#fff' });
           q.textContent = '?';
@@ -4411,8 +4463,8 @@ registerProcessor('fbt-nam', N);
 
     for(let f=1; f<=12; f++){
       const x = fretWireX(f);
-      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#cfcfd3', 'stroke-width':3 }));
-      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#ffffff', 'stroke-width':1, opacity:0.55 }));
+      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#dfe3ea', 'stroke-width':3.4 }));
+      svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#ffffff', 'stroke-width':1.2, opacity:0.95 }));
     }
 
     svg.appendChild(svgEl('rect', {
