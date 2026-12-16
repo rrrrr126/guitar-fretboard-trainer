@@ -737,6 +737,9 @@ window.BOARD = (function(){
   .tuner-title{ position:absolute; display:none; }
   .tuner{ position:relative; }
   .tuner-gauge{ width:min(100%,360px); display:block; margin:0 auto; }
+  .tg-num{ fill:#6f7fa3; font-size:8px; }
+  .knob-arc{ filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 6px currentColor); }
+  .knob-tk{ filter:drop-shadow(0 0 2px currentColor); }
   .tg-cap{ fill:#8c99b5; font-size:11px; letter-spacing:.04em; } .tg-pm{ fill:#8c99b5; font-size:16px; }
   .tuner-needle line{ stroke:#ff6b6b; stroke-width:3.5; stroke-linecap:round; }
   .tuner-needle.ok line{ stroke:#3ddc84; filter:drop-shadow(0 0 4px #3ddc84); }
@@ -762,7 +765,7 @@ window.BOARD = (function(){
   .mod-opts .mod-del:hover{ background:#7a2f3a; color:#fff; }
   .amp-knobs{ gap:6px 2px; }
   .knob-wrap{ color:var(--mc); }
-  .knob{ max-width:54px; }
+  .knob{ max-width:66px; }
   .knob .knob-svg{ filter:drop-shadow(0 0 3px color-mix(in srgb, var(--mc) 55%, transparent)); overflow:visible; }
   .knob-label{ font-size:.62rem; letter-spacing:.1em; color:#dbe4fa; margin-top:2px; }
   .knob-val{ font-size:.62rem; color:#8c99b5; }
@@ -3295,12 +3298,19 @@ registerProcessor('fbt-nam', N);
 
   // ---- UI ----
   function knobSvg(){
-    return `<svg viewBox="0 0 100 100" class="knob-svg">
-      <circle cx="50" cy="50" r="40" fill="none" stroke="#243049" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 50 50)"/>
-      <circle class="knob-arc" cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 50 50)"/>
-      <circle cx="50" cy="50" r="29" fill="url(#kg)" stroke="#0a0f1c" stroke-width="2"/>
-      <circle cx="50" cy="50" r="27" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
-      <g class="knob-rot" style="transform-origin:50px 50px"><line x1="50" y1="30" x2="50" y2="40" stroke="#f1f5ff" stroke-width="4" stroke-linecap="round"/></g>
+    let tk = '';
+    for(let i=0;i<=10;i++){
+      const a = (135 + 27*i) * Math.PI/180, big = i%5===0;
+      const r1 = big ? 44 : 46, r2 = 50;
+      tk += `<line class="knob-tk" data-i="${i}" x1="${50+r1*Math.cos(a)}" y1="${50+r1*Math.sin(a)}" x2="${50+r2*Math.cos(a)}" y2="${50+r2*Math.sin(a)}" stroke="currentColor" stroke-width="${big?2:1.4}" stroke-linecap="round" opacity=".25"/>`;
+    }
+    return `<svg viewBox="-6 -6 112 112" class="knob-svg">${tk}
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#1d2842" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 50 50)"/>
+      <circle class="knob-arc" cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 50 50)"/>
+      <circle cx="50" cy="50" r="28" fill="url(#kg)" stroke="#0a0f1c" stroke-width="2"/>
+      <circle cx="50" cy="50" r="26" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1"/>
+      <circle cx="50" cy="50" r="19" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>
+      <g class="knob-rot" style="transform-origin:50px 50px"><line x1="50" y1="29" x2="50" y2="40" stroke="#f1f5ff" stroke-width="4" stroke-linecap="round"/></g>
     </svg>`;
   }
   function instById(id){ return rack.find(i=> i.id === id); }
@@ -3310,6 +3320,7 @@ registerProcessor('fbt-nam', N);
     const k = inst.ui.knobs[key];
     k.rot.style.transform = `rotate(${-135 + 270*val}deg)`;
     const arc = k.el.querySelector('.knob-arc'); if(arc) arc.setAttribute('stroke-dasharray', (75*val).toFixed(2) + ' 100');
+    k.el.querySelectorAll('.knob-tk').forEach(l=> l.setAttribute('opacity', (+l.dataset.i/10 <= val + 1e-6) ? '1' : '.25'));
     k.val.textContent = Math.round(val*100)/10;
     k.el.setAttribute('aria-valuenow', Math.round(val*100));
     if(fromUser){
@@ -3589,13 +3600,21 @@ registerProcessor('fbt-nam', N);
   const tunerInfo = document.getElementById('tunerInfo');
   const tunerStrings = document.getElementById('tunerStrings');
   const tbTunerNote = document.getElementById('tbTunerNote'), tbTunerDot = document.getElementById('tbTunerDot');
-  (function(){ // 半円メーターの目盛り
-    let h = '';
-    for(let c=-50;c<=50;c+=5){
-      const a = c*1.2*Math.PI/180, big = c%25===0, r1 = big?86:90, r2 = 100;
-      const col = Math.abs(c) >= 40 ? '#ff6b6b' : (c===0 ? '#ffffff' : '#5b6b8c');
-      h += `<line x1="${150+r1*Math.sin(a)}" y1="${128-r1*Math.cos(a)}" x2="${150+r2*Math.sin(a)}" y2="${128-r2*Math.cos(a)}" stroke="${col}" stroke-width="${big?2.5:1.6}" stroke-linecap="round"/>`;
+  (function(){ // 半円メーターの目盛り（放射状の細かい目盛り＋中央のシアン発光バンド）
+    const pt = (c, r)=>{ const a = c*1.2*Math.PI/180; return [150+r*Math.sin(a), 128-r*Math.cos(a)]; };
+    const arc = (c1, c2, r)=>{ const [x1,y1] = pt(c1,r), [x2,y2] = pt(c2,r); return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`; };
+    let h = `<defs><filter id="tgGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+      <path d="${arc(-50,50,94)}" fill="none" stroke="#1b2644" stroke-width="22" opacity=".55"/>
+      <path d="${arc(-6,6,94)}" fill="none" stroke="#35c4f0" stroke-width="22" opacity=".75" filter="url(#tgGlow)"/>
+      <path d="${arc(-5,5,94)}" fill="none" stroke="#35c4f0" stroke-width="20" opacity=".35"/>`;
+    for(let k=-20;k<=20;k++){
+      const c = k*2.5, major = k%4===0, mid = k%2===0;
+      const len = major ? 17 : (mid ? 12 : 8);
+      const [x1,y1] = pt(c, 104-len), [x2,y2] = pt(c, 104);
+      const col = Math.abs(c) <= 5 ? '#aeeaff' : (Math.abs(c) >= 40 ? '#ff6b6b' : '#6f7fa3');
+      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${major?2.4:1.3}" stroke-linecap="round"/>`;
     }
+    [-50,-25,25,50].forEach(c=>{ const [x,y] = pt(c, 70); h += `<text x="${x}" y="${y+3}" text-anchor="middle" class="tg-num">${c>0?'+'+c:c}</text>`; });
     document.getElementById('tunerTicks').innerHTML = h;
   })();
   function tunerGauge(c, ok){
