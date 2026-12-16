@@ -755,7 +755,6 @@ window.BOARD = (function(){
   @media (max-width:560px){ .weak-body{ flex-wrap:wrap; } }
   /* チューナー（半円メーター） */
   .tuner{ padding:12px 16px 14px; background:linear-gradient(180deg,#151f3a,#101830) !important; }
-  .tuner-title{ position:absolute; display:none; }
   .tuner{ position:relative; }
   .tuner-wrap{ position:relative; width:min(100%,600px); margin:0 auto; }
   .tuner-gauge{ width:100%; display:block; }
@@ -763,9 +762,6 @@ window.BOARD = (function(){
   .knob-arc{ filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 6px currentColor); }
   .knob-tk{ filter:drop-shadow(0 0 2px currentColor); }
   .tg-cap{ fill:#8c99b5; font-size:11px; letter-spacing:.04em; } .tg-pm{ fill:#8c99b5; font-size:16px; }
-  .tuner-needle line{ stroke:#ff6b6b; stroke-width:3.5; stroke-linecap:round; }
-  .tuner-needle.ok line{ stroke:#3ddc84; filter:drop-shadow(0 0 4px #3ddc84); }
-  .tuner-needle{ transition:transform .12s ease-out; }
   .tuner-note{ font-size:clamp(34px,9vw,60px); margin:0; min-height:0; position:absolute; left:0; right:0; top:50%; text-align:center; line-height:1.1; }
   .tuner-note.idle{ opacity:.35; }
   .tuner-info{ display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; color:#8c99b5; min-height:32px; margin-top:2px; }
@@ -899,6 +895,21 @@ window.BOARD = (function(){
   }
   @media (max-width:560px){ .mod-head{ flex-wrap:wrap; } .mod-opts{ width:100%; margin-left:0; justify-content:flex-end; flex-wrap:wrap; } .mod-title{ flex:1; } }
   @media (prefers-reduced-motion:reduce){ body.vswitch *, body.vleave *{ animation:none !important; } .tb-ind{ transition:none; } }
+
+  /* ===== チューナー v3: 浅く広い扇形（デザイン画像に合わせた表示） ===== */
+  .tuner{ padding:0 16px 14px !important; overflow:hidden; text-align:center; }
+  .tuner-title{ display:block !important; position:static !important; margin:0 -16px 8px; padding:9px 0; font-size:.82rem; letter-spacing:.2em; color:#dbe4fa !important; border-bottom:1px solid #1f2a3d; background:linear-gradient(180deg,#151e33,#101828); }
+  .tuner-wrap{ width:min(100%,560px); }
+  .tuner-needle rect{ fill:#e5384f; filter:drop-shadow(0 0 4px rgba(229,56,79,.8)) drop-shadow(0 0 8px rgba(63,208,200,.5)); }
+  .tuner-needle.ok rect{ fill:#3ddc84; filter:drop-shadow(0 0 5px #3ddc84); }
+  .tuner-needle{ transition:transform .12s ease-out; }
+  .tg-pm{ font-size:15px; fill:#9db0c8; }
+  .tuner-note{ top:44% !important; font-size:clamp(34px,8vw,52px) !important; color:#fff; text-shadow:0 0 14px rgba(255,255,255,.15); }
+  .tuner-note.ok{ color:#fff; text-shadow:0 0 16px rgba(61,220,132,.7); }
+  .tuner-note .solfege, .tuner-note small{ display:none; }
+  .tuner-info{ flex-direction:row !important; justify-content:center; gap:44px !important; font-size:.8rem !important; color:#aab6d3 !important; margin-top:0 !important; min-height:20px !important; }
+  .tuner-strings span{ background:transparent !important; width:26px; height:26px; }
+  .tuner-strings span.on{ background:rgba(53,196,240,.08) !important; color:#fff !important; border-color:#35c4f0 !important; box-shadow:0 0 10px rgba(53,196,240,.55), inset 0 0 6px rgba(53,196,240,.25) !important; }
 </style>
 </head>
 <body>
@@ -1242,11 +1253,11 @@ registerProcessor('fbt-nam', N);
   <section id="tunerPanel" class="tuner hidden">
     <div class="tuner-title">TUNER</div>
     <div class="tuner-wrap">
-      <svg class="tuner-gauge" viewBox="0 -16 400 156" aria-hidden="true">
+      <svg class="tuner-gauge" viewBox="0 -14 400 112" aria-hidden="true">
         <text x="200" y="-3" class="tg-cap" text-anchor="middle">Cents</text>
         <g id="tunerTicks"></g>
-        <text x="26" y="112" class="tg-pm" text-anchor="middle">−</text><text x="374" y="112" class="tg-pm" text-anchor="middle">+</text>
-        <g id="tunerNeedle" class="tuner-needle" style="transform-origin:200px 160px"><line x1="200" y1="14" x2="200" y2="48" /></g>
+        <text x="22" y="40" class="tg-pm" text-anchor="middle">−</text><text x="378" y="40" class="tg-pm" text-anchor="middle">+</text>
+        <g id="tunerNeedle" class="tuner-needle" transform="rotate(0 200 350)"><rect x="198" y="2" width="4" height="26" rx="1.5"/></g>
       </svg>
       <div id="tunerNote" class="tuner-note idle"><span id="tunerSolfege" class="solfege"></span><span id="tunerLetter">–</span><small id="tunerOct"></small></div>
     </div>
@@ -3750,26 +3761,27 @@ registerProcessor('fbt-nam', N);
   const tunerInfo = document.getElementById('tunerInfo');
   const tunerStrings = document.getElementById('tunerStrings');
   const tbTunerNote = document.getElementById('tbTunerNote'), tbTunerDot = document.getElementById('tbTunerDot');
-  (function(){ // 扇形メーターの目盛り（±75°の広がり・放射状の細かい目盛り・中央のシアン発光バンド）
-    const K = 1.5, CX = 200, CY = 160, R = 150;
+  (function(){ // 浅く広い扇形メーター（細い弧＋外側に向かう目盛り＋中央のシアン発光）
+    const K = 0.62, CX = 200, CY = 350, RL = 326;
     const pt = (c, r)=>{ const a = c*K*Math.PI/180; return [CX+r*Math.sin(a), CY-r*Math.cos(a)]; };
     const arc = (c1, c2, r)=>{ const [x1,y1] = pt(c1,r), [x2,y2] = pt(c2,r); return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`; };
-    let h = `<defs><filter id="tgGlow" filterUnits="userSpaceOnUse" x="0" y="-20" width="400" height="190"><feGaussianBlur stdDeviation="5"/></filter></defs>
-      <path d="${arc(-50,50,128)}" fill="none" stroke="#18223c" stroke-width="44" opacity=".6"/>
-      <path d="${arc(-6,6,128)}" fill="none" stroke="#35c4f0" stroke-width="44" opacity=".8" filter="url(#tgGlow)"/>
-      <path d="${arc(-5,5,128)}" fill="none" stroke="#35c4f0" stroke-width="40" opacity=".3"/>`;
-    for(let k=-20;k<=20;k++){
-      const c = k*2.5, major = k%4===0, mid = k%2===0;
-      const len = major ? 26 : (mid ? 18 : 11);
-      const [x1,y1] = pt(c, R-len), [x2,y2] = pt(c, R);
-      const col = Math.abs(c) <= 5 ? '#aeeaff' : (Math.abs(c) >= 40 ? '#ff6b6b' : '#6f7fa3');
-      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${major?3:1.6}" stroke-linecap="round"/>`;
+    let h = `<defs><filter id="tgGlow" filterUnits="userSpaceOnUse" x="0" y="-20" width="400" height="130"><feGaussianBlur stdDeviation="3.5"/></filter>
+      <linearGradient id="tgLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a6882"/><stop offset=".5" stop-color="#8fa3c0"/><stop offset="1" stop-color="#5a6882"/></linearGradient></defs>
+      <path d="${arc(-50,50,RL)}" fill="none" stroke="url(#tgLine)" stroke-width="3" stroke-linecap="round"/>
+      <path d="${arc(-14,16,RL+4)}" fill="none" stroke="#35d6cf" stroke-width="10" opacity=".55" filter="url(#tgGlow)"/>
+      <path d="${arc(-14,16,RL)}" fill="none" stroke="#7fe8e2" stroke-width="3" stroke-linecap="round" opacity=".9"/>`;
+    for(let c=-50;c<=50;c+=5){
+      const major = c===0, mid = c%10===0;
+      const len = major ? 20 : (mid ? 13 : 8);
+      const [x1,y1] = pt(c, RL+3), [x2,y2] = pt(c, RL+3+len);
+      let col = '#5f6f8f';
+      if(c <= -30) col = '#e0485c'; else if(c >= -15 && c <= 20) col = '#3fd0c8'; if(Math.abs(c) === 50 && c > 0) col = '#f3f6fb';
+      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${major?3:2}" stroke-linecap="round"${col==='#3fd0c8'?' style="filter:drop-shadow(0 0 3px #3fd0c8)"':''}/>`;
     }
-    [-50,-25,25,50].forEach(c=>{ const [x,y] = pt(c, 98); h += `<text x="${x}" y="${y+3}" text-anchor="middle" class="tg-num">${c>0?'+'+c:c}</text>`; });
     document.getElementById('tunerTicks').innerHTML = h;
   })();
   function tunerGauge(c, ok){
-    tunerNeedle.style.transform = `rotate(${c*1.5}deg)`;
+    tunerNeedle.setAttribute('transform', `rotate(${(c*0.62).toFixed(2)} 200 350)`);
     tunerNeedle.setAttribute('class', 'tuner-needle' + (ok ? ' ok' : ''));
   }
   function tunerStringTargets(){
