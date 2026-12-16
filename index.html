@@ -569,10 +569,10 @@
   .auto-next input[type=number]{ width:60px; padding:5px 6px; border-radius:6px; border:1px solid var(--panel-border); background:var(--bg); color:var(--text); font-size:14px; }
   .auto-next span{ font-size:13px; color:var(--text-dim); }
   @media (min-width:1100px){
-    body{ padding-left:392px; }
-    .app{ max-width:860px; }
-    .side-rack{ position:fixed; left:0; top:0; bottom:0; width:376px; overflow-y:auto; padding:12px 12px 24px;
-      background:var(--bg); border-right:1px solid var(--panel-border); z-index:5; }
+    body{ gap:20px; align-items:flex-start; }
+    .app{ max-width:860px; flex:1 1 0; min-width:0; }
+    .side-rack{ flex:none; width:360px; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto;
+      padding:12px; background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; }
     .side-rack .rack-bar{ margin-top:0; }
     #ampPanel.hidden{ display:flex; } #tunerPanel.hidden{ display:block; }
     #ampPanel.inactive{ opacity:.55; }
@@ -2829,7 +2829,7 @@
   const sideRack = document.getElementById('sideRack');
   const rackSlot = document.getElementById('rackSlot');
   function placeRack(){
-    if(PC_MQ.matches) document.body.appendChild(sideRack); else rackSlot.appendChild(sideRack);
+    if(PC_MQ.matches) document.body.prepend(sideRack); else rackSlot.appendChild(sideRack);
   }
   PC_MQ.addEventListener('change', placeRack);
   placeRack();
