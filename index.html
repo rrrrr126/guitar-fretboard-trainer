@@ -72,11 +72,14 @@
     // --- dynamic ---
     '🎤 実機モード':'🎤 Guitar mode',
     '🔊 アンプ':'🔊 Amp',
-    '🔇 ミュート':'🔇 Mute',
     '🎵 チューナー':'🎵 Tuner',
     '自動で次の問題へ':'Auto-advance',
     '秒後':'s',
-    'チューナー中はアンプをミュートします':'The amp is muted while the tuner is open',
+    '📂 NAMを読み込む':'📂 Load NAM',
+    '内蔵アンプ':'Built-in amp',
+    'NAMモデルを読み込めませんでした':'Could not load the NAM model',
+    'サンプルレートがモデル({r}Hz)と異なります。音が変わる場合があります。':'Sample rate differs from the model ({r} Hz); the sound may change.',
+    'パネルを開閉':'Toggle panel',
     'ドライブ':'Drive',
     '音量':'Volume',
     'イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）':'Headphones recommended (speakers will cause feedback)',
@@ -512,8 +515,12 @@
   #micLevelFill{ height:100%; width:0; background:var(--good); transition:width 0.06s linear; }
 .amp-panel{ margin:10px 0; display:flex; flex-direction:column; gap:6px; color:#e9dfc4; user-select:none; -webkit-user-select:none; }
   .amp-panel.hidden{ display:none; }
-  #ampMuteBtn.hidden{ display:none; }
-  #ampMuteBtn.active{ background:#c0392b; color:#fff; border-color:#c0392b; }
+  #ampFoldBtn.hidden{ display:none; }
+  .nam-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 6px; font-size:11px; color:#bbb; }
+  .nam-row button{ font-size:10px; letter-spacing:.06em; padding:4px 8px; border-radius:4px; border:1px solid #555; background:#2b2b2b; color:#ccc; cursor:pointer; }
+  .nam-row button.on{ background:#e8c872; color:#1a1a1a; border-color:#e8c872; }
+  .nam-row button:disabled{ opacity:.4; }
+  #namName{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:60%; }
   .gvol-wrap{ display:inline-flex; align-items:center; gap:6px; margin-left:6px; font-size:13px; }
   .gvol-wrap.hidden{ display:none; }
   .gvol-wrap input{ width:100px; }
@@ -536,7 +543,6 @@
   .mod-pw.on::after{ background:var(--mc); box-shadow:0 0 6px var(--mc); }
   .amp-lamp{ width:12px; height:12px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#ff9a7a,#d0230a 60%,#6a0f00);
     box-shadow:0 0 8px 2px rgba(255,70,30,.7); }
-  .amp-lamp.muted{ background:#3a1a14; box-shadow:none; }
   .amp-knobs{ display:grid; grid-template-columns:repeat(var(--cols,6),1fr); gap:2px; }
   .knob-wrap{ display:flex; flex-direction:column; align-items:center; gap:1px; }
   .knob{ width:100%; max-width:56px; aspect-ratio:1; touch-action:none; cursor:ns-resize; outline:none; }
@@ -563,7 +569,6 @@
   .tuner-strings{ display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .tuner-strings span{ padding:3px 9px; border-radius:12px; border:1px solid #3a4652; font-size:12px; color:#8fa2b3; }
   .tuner-strings span.on{ background:#6fb8ff; color:#0b1620; border-color:#6fb8ff; font-weight:700; }
-  .tuner-sub{ font-size:11px; opacity:.55; margin-top:6px; }
 .rack-bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 0; }
   #rackSlot:empty{ display:none; }
   .auto-next input[type=number]{ width:60px; padding:5px 6px; border-radius:6px; border:1px solid var(--panel-border); background:var(--bg); color:var(--text); font-size:14px; }
@@ -576,13 +581,282 @@
     .side-rack .rack-bar{ margin-top:0; }
     #ampPanel.hidden{ display:flex; } #tunerPanel.hidden{ display:block; }
     #ampPanel.inactive{ opacity:.55; }
-    #ampMuteBtn.hidden, .gvol-wrap.hidden{ display:inline-flex; opacity:.45; pointer-events:none; }
-    #ampMuteBtn.hidden{ display:inline-block; }
+    .gvol-wrap.hidden{ display:inline-flex; opacity:.45; pointer-events:none; }
+    #ampFoldBtn{ display:none !important; }
     .tuner{ margin-top:10px; }
   }
 </style>
 </head>
 <body>
+<script type="text/plain" id="workletSrc">
+class G extends AudioWorkletProcessor{
+  constructor(){ super(); this.thr=0; this.rel=0.0008; this.env=0; this.g=1; this.hold=0;
+    this.port.onmessage=e=>{ this.thr=e.data.thr; this.rel=e.data.rel; }; }
+  process(inp, out){
+    const a = inp[0][0], o = out[0][0]; if(!a||!o) return true;
+    for(let i=0;i<a.length;i++){
+      const x = Math.abs(a[i]);
+      this.env = x > this.env ? x : this.env*0.9995;
+      if(this.thr === 0 || this.env > this.thr){ this.hold = 3800; }
+      else if(this.hold > 0){ this.hold--; }
+      const t = this.hold > 0 ? 1 : 0;
+      this.g += (t - this.g) * (t > this.g ? 0.02 : this.rel);
+      o[i] = a[i]*this.g;
+    }
+    return true;
+  }
+}
+registerProcessor('fbt-gate', G);
+
+/* ---------- Neural Amp Modeler (.nam) 推論: WaveNet / LSTM ---------- */
+function namFastTanh(x){
+  const ax = x < 0 ? -x : x, x2 = x*x;
+  const v = x*(2.45550750702956 + 2.45550750702956*ax + (0.893229853513558 + 0.821226666969744*ax)*x2) /
+    (2.44506634652299 + (2.44506634652299 + x2)*Math.abs(x + 0.814642734961073*x*ax));
+  return v > 1 ? 1 : (v < -1 ? -1 : v);
+}
+function namFastSig(x){ return 0.5 + 0.5*namFastTanh(0.5*x); }
+function namAct(a){
+  let name = (a && typeof a === 'object') ? a.name : a;
+  const slope = (a && typeof a === 'object' && a.negative_slope != null) ? a.negative_slope : 0.01;
+  switch(name){
+    case 'ReLU': return x => x > 0 ? x : 0;
+    case 'LeakyReLU': return x => x > 0 ? x : slope*x;
+    case 'Sigmoid': return x => 1/(1+Math.exp(-x));
+    case 'SiLU': return x => x/(1+Math.exp(-x));
+    case 'Hardtanh': return x => x < -1 ? -1 : (x > 1 ? 1 : x);
+    default: return namFastTanh;
+  }
+}
+function namBuildWaveNet(cfg, weights){
+  let p = 0;
+  const take = n => { const r = weights.subarray(p, p+n); if(r.length < n) throw new Error('weights too short'); p += n; return r; };
+  const arrs = [];
+  for(const L of cfg.layers){
+    const C = L.channels, G = !!L.gated, K = L.kernel_size, inS = L.input_size, cond = L.condition_size, H = L.head_size;
+    const zc = G ? 2*C : C;
+    const A = { C, G, K, inS, cond, H, zc, act: namAct(L.activation), layers: [] };
+    A.rech = Float32Array.from(take(C*inS));
+    for(const d of L.dilations){
+      const Ly = { d };
+      const raw = take(zc*C*K);
+      Ly.Wc = new Float32Array(K*zc*C);               // [k][o][i]
+      let q = 0;
+      for(let o=0;o<zc;o++) for(let i=0;i<C;i++) for(let k=0;k<K;k++) Ly.Wc[(k*zc+o)*C+i] = raw[q++];
+      Ly.bc = Float32Array.from(take(zc));
+      Ly.Wm = Float32Array.from(take(zc*cond));
+      Ly.W1 = Float32Array.from(take(C*C));
+      Ly.b1 = Float32Array.from(take(C));
+      Ly.len = (K-1)*d + 1;
+      Ly.hist = new Float32Array(Ly.len*C);
+      Ly.pos = 0;
+      A.layers.push(Ly);
+    }
+    A.Wh = Float32Array.from(take(H*C));
+    A.bh = L.head_bias ? Float32Array.from(take(H)) : new Float32Array(H);
+    A.x = new Float32Array(C); A.xn = new Float32Array(C); A.z = new Float32Array(zc); A.a = new Float32Array(C);
+    A.headIn = new Float32Array(C); A.headOut = new Float32Array(H);
+    arrs.push(A);
+  }
+  const headScale = (p < weights.length) ? take(1)[0] : 1;
+  if(p !== weights.length) throw new Error('weight count mismatch: used ' + p + ' of ' + weights.length);
+  const gatedSig = namFastSig;
+  const cond = new Float32Array(1);
+  return function sample(inp){
+    let prevOut = null, prevX = null;
+    for(let ai=0; ai<arrs.length; ai++){
+      const A = arrs[ai], C = A.C, K = A.K, zc = A.zc, x = A.x, z = A.z, a = A.a, xn = A.xn;
+      // rechannel
+      if(ai === 0){ for(let c=0;c<C;c++) x[c] = A.rech[c*A.inS]*inp; }
+      else { for(let c=0;c<C;c++){ let s=0; for(let j=0;j<A.inS;j++) s += A.rech[c*A.inS+j]*prevX[j]; x[c]=s; } }
+      // head input
+      if(ai === 0) A.headIn.fill(0); else A.headIn.set(prevOut);
+      const hin = A.headIn;
+      for(let li=0; li<A.layers.length; li++){
+        const Ly = A.layers[li], hist = Ly.hist, len = Ly.len;
+        // push x into history
+        let pos = Ly.pos; hist.set(x, pos*C);
+        // conv
+        for(let o=0;o<zc;o++) z[o] = Ly.bc[o] + Ly.Wm[o*A.cond]*inp;
+        for(let k=0;k<K;k++){
+          let idx = pos - (K-1-k)*Ly.d; if(idx < 0) idx += len;
+          const hb = idx*C, wb = k*zc*C;
+          for(let o=0;o<zc;o++){
+            let s = 0; const wo = wb + o*C;
+            for(let i=0;i<C;i++) s += Ly.Wc[wo+i]*hist[hb+i];
+            z[o] += s;
+          }
+        }
+        Ly.pos = pos+1 === len ? 0 : pos+1;
+        // activation
+        if(A.G){ for(let c=0;c<C;c++) a[c] = A.act(z[c]) * gatedSig(z[C+c]); }
+        else { for(let c=0;c<C;c++) a[c] = A.act(z[c]); }
+        for(let c=0;c<C;c++) hin[c] += a[c];
+        // 1x1 + residual
+        for(let o=0;o<C;o++){
+          let s = Ly.b1[o]; const wo = o*C;
+          for(let i=0;i<C;i++) s += Ly.W1[wo+i]*a[i];
+          xn[o] = x[o] + s;
+        }
+        x.set(xn);
+      }
+      // head rechannel
+      for(let h=0;h<A.H;h++){
+        let s = A.bh[h]; const wo = h*C;
+        for(let i=0;i<C;i++) s += A.Wh[wo+i]*hin[i];
+        A.headOut[h] = s;
+      }
+      prevOut = A.headOut; prevX = x;
+    }
+    return headScale * prevOut[0];
+  };
+}
+
+function namBuildWaveNetWasm(cfg, weights, wmod){
+  const pad4 = n => (n+3) & ~3;
+  function layout(alloc){
+    let p = 0;
+    const take = n => { const r = weights.subarray(p, p+n); if(r.length < n) throw new Error('weights too short'); p += n; return r; };
+    const arrs = [];
+    for(const L of cfg.layers){
+      const C = L.channels, G = !!L.gated, K = L.kernel_size, inS = L.input_size, cond = L.condition_size, H = L.head_size;
+      const zc = G ? 2*C : C, Cp = pad4(C), inSp = pad4(inS);
+      const A = { C, G, K, inS, cond, H, zc, Cp, inSp, act: namAct(L.activation), layers: [] };
+      const rr = take(C*inS);
+      A.rechJS = Float32Array.from(rr);
+      A.rech = alloc(C*inSp);
+      for(let c=0;c<C;c++) for(let j=0;j<inS;j++) A.rech[c*inSp+j] = rr[c*inS+j];
+      A.tmp = alloc(C);
+      for(const d of L.dilations){
+        const Ly = { d };
+        const raw = take(zc*C*K);
+        Ly.Wc = alloc(K*zc*Cp);
+        let q = 0;
+        for(let o=0;o<zc;o++) for(let i=0;i<C;i++) for(let k=0;k<K;k++) Ly.Wc[(k*zc+o)*Cp+i] = raw[q++];
+        Ly.bc = alloc(zc); Ly.bc.set(take(zc));
+        Ly.Wm = Float32Array.from(take(zc*cond));
+        const w1 = take(C*C);
+        Ly.W1 = alloc(C*Cp);
+        for(let o=0;o<C;o++) for(let i=0;i<C;i++) Ly.W1[o*Cp+i] = w1[o*C+i];
+        Ly.b1 = Float32Array.from(take(C));
+        Ly.len = (K-1)*d + 1;
+        Ly.hist = alloc(Ly.len*Cp);
+        Ly.pos = 0;
+        A.layers.push(Ly);
+      }
+      const wh = take(H*C);
+      A.Wh = alloc(H*Cp);
+      for(let h=0;h<H;h++) for(let i=0;i<C;i++) A.Wh[h*Cp+i] = wh[h*C+i];
+      A.bh = L.head_bias ? Float32Array.from(take(H)) : new Float32Array(H);
+      A.x = alloc(Cp); A.xn = alloc(Cp); A.z = alloc(zc); A.a = alloc(Cp);
+      A.headIn = alloc(Cp); A.headOut = alloc(H);
+      arrs.push(A);
+    }
+    const headScale = (p < weights.length) ? take(1)[0] : 1;
+    if(p !== weights.length) throw new Error('weight count mismatch: used ' + p + ' of ' + weights.length);
+    return { arrs, headScale };
+  }
+  let total = 0;
+  layout(n => { total += pad4(n); return new Float32Array(n); });
+  const pages = Math.ceil((total*4 + 64) / 65536) + 1;
+  const mem = new WebAssembly.Memory({ initial: pages });
+  const inst = new WebAssembly.Instance(wmod, { env: { mem } });
+  const mv = inst.exports.mv;
+  let cursor = 0;
+  const { arrs, headScale } = layout(n => { const v = new Float32Array(mem.buffer, cursor*4, n); cursor += pad4(n); return v; });
+  const sig = namFastSig;
+  return function sample(inp){
+    let prevOut = null, prevX = null;
+    for(let ai=0; ai<arrs.length; ai++){
+      const A = arrs[ai], C = A.C, K = A.K, zc = A.zc, Cp = A.Cp, cv = Cp>>2;
+      const x = A.x, xn = A.xn, z = A.z, a = A.a, hin = A.headIn;
+      if(ai === 0){ for(let c=0;c<C;c++) x[c] = A.rechJS[c*A.inS]*inp; }
+      else { A.tmp.fill(0); mv(A.rech.byteOffset, prevX.byteOffset, A.tmp.byteOffset, C, A.inSp>>2); for(let c=0;c<C;c++) x[c] = A.tmp[c]; }
+      if(ai === 0) hin.fill(0); else { hin.fill(0); hin.set(prevOut); }
+      const aP = a.byteOffset, zP = z.byteOffset, xnP = xn.byteOffset, hinP = hin.byteOffset;
+      for(let li=0; li<A.layers.length; li++){
+        const Ly = A.layers[li], hist = Ly.hist, len = Ly.len, pos = Ly.pos, hbase = hist.byteOffset;
+        hist.set(x, pos*Cp);
+        z.set(Ly.bc);
+        for(let o=0;o<zc;o++) z[o] += Ly.Wm[o*A.cond]*inp;
+        const wbase = Ly.Wc.byteOffset, wstep = zc*Cp*4;
+        for(let k=0;k<K;k++){
+          let idx = pos - (K-1-k)*Ly.d; if(idx < 0) idx += len;
+          mv(wbase + k*wstep, hbase + idx*Cp*4, zP, zc, cv);
+        }
+        Ly.pos = pos+1 === len ? 0 : pos+1;
+        if(A.G){ for(let c=0;c<C;c++) a[c] = A.act(z[c]) * sig(z[C+c]); }
+        else { for(let c=0;c<C;c++) a[c] = A.act(z[c]); }
+        for(let c=0;c<C;c++) hin[c] += a[c];
+        for(let o=0;o<C;o++) xn[o] = Ly.b1[o];
+        mv(Ly.W1.byteOffset, aP, xnP, C, cv);
+        for(let o=0;o<C;o++) x[o] += xn[o];
+      }
+      const ho = A.headOut;
+      ho.set(A.bh);
+      mv(A.Wh.byteOffset, hinP, ho.byteOffset, A.H, cv);
+      prevOut = ho; prevX = x;
+    }
+    return headScale * prevOut[0];
+  };
+}
+function namBuildLSTM(cfg, weights){
+  let p = 0;
+  const take = n => { const r = weights.subarray(p, p+n); if(r.length < n) throw new Error('weights too short'); p += n; return r; };
+  const H = cfg.hidden_size, nl = cfg.num_layers; let inS = cfg.input_size;
+  const layers = [];
+  for(let l=0;l<nl;l++){
+    const cols = inS + H;
+    const L = { inS, W: Float32Array.from(take(4*H*cols)), b: Float32Array.from(take(4*H)), h: Float32Array.from(take(H)), c: Float32Array.from(take(H)), g: new Float32Array(4*H), xh: new Float32Array(cols) };
+    layers.push(L); inS = H;
+  }
+  const hw = Float32Array.from(take(H)); const hb = take(1)[0];
+  if(p !== weights.length) throw new Error('weight count mismatch: used ' + p + ' of ' + weights.length);
+  const sg = x => 1/(1+Math.exp(-x));
+  return function sample(inp){
+    let xin = null;
+    for(let l=0;l<nl;l++){
+      const L = layers[l], cols = L.inS + H, xh = L.xh, g = L.g;
+      if(l === 0) xh[0] = inp; else for(let i=0;i<L.inS;i++) xh[i] = xin[i];
+      for(let i=0;i<H;i++) xh[L.inS+i] = L.h[i];
+      for(let r=0;r<4*H;r++){ let s = L.b[r]; const wo = r*cols; for(let j=0;j<cols;j++) s += L.W[wo+j]*xh[j]; g[r] = s; }
+      for(let i=0;i<H;i++){
+        const ig = sg(g[i]), fg = sg(g[H+i]), gg = Math.tanh(g[2*H+i]), og = sg(g[3*H+i]);
+        L.c[i] = fg*L.c[i] + ig*gg; L.h[i] = og*Math.tanh(L.c[i]);
+      }
+      xin = L.h;
+    }
+    let s = hb; for(let i=0;i<H;i++) s += hw[i]*xin[i];
+    return s;
+  };
+}
+function namBuild(model, wmod){
+  const w = Float32Array.from(model.weights);
+  if(model.architecture === 'WaveNet'){
+    if(wmod){ try{ return namBuildWaveNetWasm(model.config, w, wmod); }catch(e){ if(String(e.message).indexOf('weight') >= 0) throw e; } }
+    return namBuildWaveNet(model.config, w);
+  }
+  if(model.architecture === 'LSTM') return namBuildLSTM(model.config, w);
+  throw new Error('unsupported architecture: ' + model.architecture);
+}
+class N extends AudioWorkletProcessor{
+  constructor(opts){ super(); this.fn = null; this.wmod = null;
+    try{ const b = opts && opts.processorOptions && opts.processorOptions.wasm; if(b) this.wmod = new WebAssembly.Module(b); }catch(e){ this.wmod = null; }
+    this.port.onmessage = e=>{
+      try{ this.fn = e.data.model ? namBuild(e.data.model, this.wmod) : null; this.port.postMessage({ok:true, wasm: !!this.wmod}); }
+      catch(err){ this.fn = null; this.port.postMessage({ok:false, error:String(err && err.message || err)}); }
+    }; }
+  process(inp, out){
+    const a = inp[0][0], o = out[0][0]; if(!o) return true;
+    if(!a || !this.fn){ if(a) o.set(a); return true; }
+    const f = this.fn;
+    for(let i=0;i<a.length;i++) o[i] = f(a[i]);
+    return true;
+  }
+}
+registerProcessor('fbt-nam', N);
+
+</script>
 <div class="app">
   <button id="manualBtn" class="help-btn" type="button" aria-label="マニュアルを開く">📖 マニュアル</button>
   <h1>ギター指板トレーナー</h1>
@@ -654,7 +928,7 @@
     <div class="rack-bar">
       <button id="tunerBtn" type="button">🎵 チューナー</button>
       <button id="ampBtn" type="button">🔊 アンプ</button>
-      <button id="ampMuteBtn" type="button" class="hidden">🔇 ミュート</button>
+      <button id="ampFoldBtn" type="button" class="hidden" aria-label="パネルを開閉">▾</button>
       <label class="gvol-wrap hidden" id="gvolWrap">🔈 <input type="range" id="ampGVol" min="0" max="100" value="70" aria-label="Volume"></label>
     </div>
   <section id="tunerPanel" class="tuner hidden">
@@ -663,7 +937,6 @@
     <div class="tuner-meter"><div id="tunerNeedle" class="tuner-needle"></div></div>
     <div id="tunerInfo" class="tuner-info"></div>
     <div id="tunerStrings" class="tuner-strings"></div>
-    <div class="tuner-sub">チューナー中はアンプをミュートします</div>
   </section>
 
   <section id="ampPanel" class="amp-panel hidden">
@@ -690,6 +963,12 @@
           <button type="button" data-p="lead">LEAD</button>
           <div class="amp-lamp" style="margin-left:4px"></div>
         </div>
+      </div>
+      <div class="nam-row">
+        <button id="namLoadBtn" type="button">📂 NAMを読み込む</button>
+        <button id="namToggleBtn" type="button" disabled>NAM</button>
+        <span id="namName">内蔵アンプ</span>
+        <input type="file" id="namFile" accept=".nam,.json" hidden>
       </div>
       <div class="amp-knobs" data-knobs="amp" style="--cols:6"></div>
     </div>
@@ -2434,7 +2713,7 @@
         audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }
       });
       const AC = window.AudioContext || window.webkitAudioContext;
-      mic.ctx = new AC();
+      try{ mic.ctx = new AC({ sampleRate:48000, latencyHint:'interactive' }); }catch(e){ mic.ctx = new AC(); }
       if(mic.ctx.state === 'suspended') await mic.ctx.resume();
       const src = mic.ctx.createMediaStreamSource(mic.stream);
       mic.analyser = mic.ctx.createAnalyser();
@@ -2454,12 +2733,13 @@
   // ---------- アンプ / エフェクトラック ----------
   const ampBtn = document.getElementById('ampBtn');
   const ampPanel = document.getElementById('ampPanel');
-  const ampMuteBtn = document.getElementById('ampMuteBtn');
+  const ampFoldBtn = document.getElementById('ampFoldBtn');
   const ampGVol = document.getElementById('ampGVol');
   const gvolWrap = document.getElementById('gvolWrap');
   const tunerBtn = document.getElementById('tunerBtn');
   const tunerPanel = document.getElementById('tunerPanel');
-  const amp = { on:false, nodes:null, muted:false };
+  const PC_MQ = window.matchMedia('(min-width: 1100px)');
+  const amp = { on:false, nodes:null };
   const tuner = { on:false, timer:null, lastAt:0, cents:0 };
   const KNOBS = {
     gate :[['gate','THRESH'],['grel','RELEASE']],
@@ -2477,6 +2757,7 @@
     pdrive:.5, ptone:.5, plevel:.5, gate:.25, grel:.5,
     mrate:.35, mdepth:.5, mmix:.5, dtime:.4, dfb:.35, dtone:.6, dmix:.3, gvol:.7
   }, AMP_PRESETS.crunch);
+  let namWanted = false;
   let ampPreset = 'crunch', ampPedal = 'off', ampModType = 'chorus';
   const pw = { gate:true, mod:false, delay:false };
   try{
@@ -2486,9 +2767,10 @@
       if(sv.pedal) ampPedal = sv.pedal;
       if(sv.modType) ampModType = sv.modType;
       if(sv.pw) Object.assign(pw, sv.pw);
+      if(sv.nam) namWanted = true;
     }
   }catch(e){}
-  function ampSave(){ try{ localStorage.setItem('fbt_amp', JSON.stringify({vals:ampVals, preset:ampPreset, pedal:ampPedal, modType:ampModType, pw})); }catch(e){} }
+  function ampSave(){ try{ localStorage.setItem('fbt_amp', JSON.stringify({vals:ampVals, preset:ampPreset, pedal:ampPedal, modType:ampModType, pw, nam:nam.on})); }catch(e){} }
 
   function driveCurve(k){
     const n = 2048, c = new Float32Array(n);
@@ -2510,29 +2792,15 @@
   }
 
   // ノイズゲート（AudioWorklet）
-  const GATE_SRC = `class G extends AudioWorkletProcessor{
-    constructor(){ super(); this.thr=0; this.rel=0.0008; this.env=0; this.g=1; this.hold=0;
-      this.port.onmessage=e=>{ this.thr=e.data.thr; this.rel=e.data.rel; }; }
-    process(inp, out){
-      const a = inp[0][0], o = out[0][0]; if(!a||!o) return true;
-      for(let i=0;i<a.length;i++){
-        const x = Math.abs(a[i]);
-        this.env = x > this.env ? x : this.env*0.9995;
-        if(this.thr === 0 || this.env > this.thr){ this.hold = 3800; }
-        else if(this.hold > 0){ this.hold--; }
-        const t = this.hold > 0 ? 1 : 0;
-        this.g += (t - this.g) * (t > this.g ? 0.02 : this.rel);
-        o[i] = a[i]*this.g;
-      }
-      return true;
-    }
-  }
-  registerProcessor('fbt-gate', G);`;
+  const WORKLET_SRC = document.getElementById('workletSrc').textContent;
+  const WASM_B64 = 'AGFzbQEAAAABCQFgBX9/f39/AAIMAQNlbnYDbWVtAgABAwIBAAcGAQJtdgAACpQBAZEBAgJ/AXsDQP0MAAAAAAAAAAAAAAAAAAAAACEHIAEhBiAEIQUCQANAIAVFDQEgByAA/QAEACAG/QAEAP3mAf3kASEHIABBEGohACAGQRBqIQYgBUEBayEFDAALCyACIAIqAgAgB/0fACAH/R8BkiAH/R8CIAf9HwOSkpI4AgAgAkEEaiECIANBAWshAyADDQALCw==';
+  const WASM_BYTES = Uint8Array.from(atob(WASM_B64), ch=> ch.charCodeAt(0));
   async function makeGate(c){
     try{
       if(!c.audioWorklet) throw 0;
-      const url = URL.createObjectURL(new Blob([GATE_SRC], {type:'application/javascript'}));
+      const url = URL.createObjectURL(new Blob([WORKLET_SRC], {type:'application/javascript'}));
       await c.audioWorklet.addModule(url);
+      c.__fbtWL = true;
       return new AudioWorkletNode(c, 'fbt-gate', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1] });
     }catch(e){
       return c.createGain();   // 非対応環境ではゲートなし
@@ -2663,7 +2931,8 @@
   function ampApply(){
     const n = amp.nodes; if(!n) return;
     const v = ampVals, g = v.gain;
-    n.pre.gain.value = 1 + g*18;
+    n.pre.gain.value = (nam.on && n.namReady) ? Math.pow(10, (-18 + g*36)/20) : 1 + g*18;
+    const useNam = nam.on && n.namReady;
     n.shaper.curve = driveCurve(1 + g*11);
     n.bass.gain.value = (v.bass-.5)*20;
     n.midF.gain.value = (v.mid-.5)*18;
@@ -2674,8 +2943,9 @@
     if(n.gate && n.gate.port){
       n.gate.port.postMessage({ thr:(!pw.gate || v.gate <= 0.01) ? 0 : Math.pow(10, (-75 + v.gate*40)/20), rel:0.003*Math.pow(0.05, v.grel) });
     }
-    n.out.gain.value = Math.pow(v.master, 2)*1.6 / (1 + g*1.5);
-    const vol = (amp.muted || tuner.on) ? 0 : Math.pow(v.gvol, 2)*2.0;
+    n.out.gain.value = Math.pow(v.master, 2)*1.6 / (useNam ? 1 : (1 + g*1.5));
+    if(n.namOut) n.namOut.gain.value = namNorm();
+    const vol = Math.pow(v.gvol, 2)*2.0;
     n.vol.gain.setTargetAtTime(vol, mic.ctx.currentTime, 0.015);
   }
   async function ampBuild(){
@@ -2696,12 +2966,14 @@
     n.delIn = c.createGain(); n.delOut = c.createGain();
     n.vol = c.createGain();
     mic.src.connect(n.gate); n.gate.connect(n.pedIn); n.pedOut.connect(n.hp); n.hp.connect(n.pre);
+    n.workletOk = !!c.__fbtWL;
     n.pre.connect(n.shaper); n.shaper.connect(n.bass);
     n.bass.connect(n.midF); n.midF.connect(n.treble); n.treble.connect(n.cab);
     n.cab.connect(n.dry); n.cab.connect(n.conv); n.conv.connect(n.wet);
     n.dry.connect(n.out); n.wet.connect(n.out);
     n.out.connect(n.modIn); n.modOut.connect(n.delIn); n.delOut.connect(n.vol); n.vol.connect(c.destination);
     amp.nodes = n; pedalBuild(); modBuild(); delayBuild(); ampApply();
+    if(nam.model){ try{ await namAttach(); }catch(e){ failNam(e); } }
   }
   function ampTeardown(){
     const n = amp.nodes; if(!n) return;
@@ -2709,6 +2981,103 @@
     ['ped','mod','del'].forEach(k=> (n[k+'Nodes']||[]).forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} }));
     amp.nodes = null;
   }
+
+
+  // ---------- NAM (Neural Amp Modeler) ローダー ----------
+  const nam = { model:null, name:'', on:false, info:'' };
+  const namLoadBtn = document.getElementById('namLoadBtn');
+  const namToggleBtn = document.getElementById('namToggleBtn');
+  const namFile = document.getElementById('namFile');
+  const namNameEl = document.getElementById('namName');
+  function namNorm(){
+    const m = nam.model && nam.model.metadata;
+    if(m && typeof m.loudness === 'number') return Math.max(0.05, Math.min(10, Math.pow(10, (-18 - m.loudness)/20)));
+    return 1;
+  }
+  function namUI(){
+    namToggleBtn.disabled = !nam.model;
+    namToggleBtn.classList.toggle('on', nam.on && !!nam.model);
+    namNameEl.textContent = (nam.on && nam.model) ? (nam.name + (nam.info ? '  ·  ' + nam.info : '')) : t('内蔵アンプ');
+    namNameEl.title = namNameEl.textContent;
+  }
+  function namRoute(){
+    const n = amp.nodes; if(!n) return;
+    try{ n.pre.disconnect(); }catch(e){}
+    if(n.namOut){ try{ n.namOut.disconnect(); }catch(e){} }
+    if(nam.on && n.namReady){
+      n.pre.connect(n.nam); n.namOut.connect(n.bass); n.cab.frequency.value = 12000;
+    }else{
+      n.pre.connect(n.shaper); n.cab.frequency.value = 4800;
+    }
+    ampApply();
+  }
+  // 現在のアンプ(AudioContext)にモデルを送り込む。失敗時は例外
+  async function namAttach(){
+    const n = amp.nodes; if(!n) return;
+    if(!n.workletOk) throw new Error('AudioWorklet unsupported');
+    if(!n.nam){
+      const c = mic.ctx;
+      n.nam = new AudioWorkletNode(c, 'fbt-nam', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1], processorOptions:{ wasm: WASM_BYTES } });
+      n.namOut = c.createGain(); n.nam.connect(n.namOut);
+    }
+    const res = await new Promise(resolve=>{
+      n.nam.port.onmessage = e=> resolve(e.data);
+      n.nam.port.postMessage({ model: nam.model });
+    });
+    if(!res.ok) throw new Error(res.error || 'load failed');
+    n.namReady = true;
+    nam.info = (nam.model.architecture || '') + (res.wasm ? ' · WASM' : ' · JS');
+    namRoute(); namUI();
+  }
+  function idbOp(op, key, val){
+    return new Promise(res=>{
+      try{
+        const rq = indexedDB.open('fbt', 1);
+        rq.onupgradeneeded = ()=> rq.result.createObjectStore('kv');
+        rq.onerror = ()=> res(null);
+        rq.onsuccess = ()=>{
+          const st = rq.result.transaction('kv', op==='get'?'readonly':'readwrite').objectStore('kv');
+          const r = op==='get' ? st.get(key) : st.put(val, key);
+          r.onsuccess = ()=> res(r.result || null); r.onerror = ()=> res(null);
+        };
+      }catch(e){ res(null); }
+    });
+  }
+  async function namLoadFile(file){
+    let obj;
+    try{
+      const text = await file.text();
+      obj = JSON.parse(text);
+      if(!obj || !obj.architecture || !obj.config || !obj.weights) throw new Error('not a NAM file');
+    }catch(e){ alert(t('NAMモデルを読み込めませんでした') + ': ' + e.message); return; }
+    const prev = { model:nam.model, name:nam.name, on:nam.on };
+    nam.model = obj; nam.name = file.name.replace(/\.(nam|json)$/i,''); nam.on = true;
+    if(!amp.on){ await setAmp(true); if(!amp.on || !nam.model){ nam.on = false; namUI(); return; } }
+    else { try{ await namAttach(); }catch(e){ failNam(e, prev); return; } }
+    if(amp.nodes && !amp.nodes.namReady){ try{ await namAttach(); }catch(e){ failNam(e, prev); return; } }
+    const sr = obj.sample_rate || 48000;
+    if(mic.ctx && mic.ctx.sampleRate !== sr) alert(t('サンプルレートがモデル({r}Hz)と異なります。音が変わる場合があります。', { r:sr }));
+    ampSave(); idbOp('put', 'nam', { name:nam.name, model:obj });
+  }
+  async function failNam(e, prev){
+    alert(t('NAMモデルを読み込めませんでした') + ': ' + e.message);
+    if(amp.nodes){ amp.nodes.namReady = false; }
+    if(prev && prev.model){          // 直前のモデルに戻す
+      nam.model = prev.model; nam.name = prev.name; nam.on = prev.on;
+      try{ await namAttach(); }catch(e2){ nam.model = null; nam.on = false; }
+    }else{ nam.model = null; nam.on = false; }
+    if(amp.nodes) namRoute(); namUI();
+  }
+  namLoadBtn.addEventListener('click', ()=> namFile.click());
+  namFile.addEventListener('change', ()=>{ const f = namFile.files[0]; namFile.value = ''; if(f) namLoadFile(f); });
+  namToggleBtn.addEventListener('click', ()=>{
+    if(!nam.model) return;
+    nam.on = !nam.on; ampSave();
+    if(amp.nodes){ if(nam.on && !amp.nodes.namReady) namAttach().catch(failNam); else namRoute(); }
+    namUI();
+  });
+  idbOp('get', 'nam').then(v=>{ if(v && v.model){ nam.model = v.model; nam.name = v.name || 'NAM'; nam.on = namWanted; namUI(); } });
+  namUI();
 
   // ノブUI（縦ドラッグ / ホイール / 矢印キー）
   const knobEls = {};
@@ -2799,16 +3168,16 @@
 
   function ampUpdateUI(){
     ampBtn.classList.toggle('active', amp.on);
-    ampMuteBtn.classList.toggle('hidden', !amp.on);
+    ampFoldBtn.classList.toggle('hidden', !amp.on);
     gvolWrap.classList.toggle('hidden', !amp.on);
-    ampMuteBtn.classList.toggle('active', amp.muted);
-    ampPanel.querySelector('.amp-lamp').classList.toggle('muted', amp.muted);
     ampPanel.classList.toggle('inactive', !amp.on);
   }
   // 初回: アンプ起動してパネルを開く。以降: パネルの開閉だけ（閉じても音は鳴り続ける）
   async function setAmp(on){
     if(!on){
-      amp.on = false; ampTeardown(); micRelease(); ampUpdateUI(); return;
+      amp.on = false; ampTeardown(); micRelease();
+      if(!PC_MQ.matches) ampPanel.classList.add('hidden');
+      ampUpdateUI(); return;
     }
     if(on){
       const ok = await startMic();
@@ -2818,12 +3187,9 @@
     }
     ampUpdateUI();
   }
-  ampMuteBtn.addEventListener('click', ()=>{ amp.muted = !amp.muted; ampApply(); ampUpdateUI(); });
-  const PC_MQ = window.matchMedia('(min-width: 1100px)');
+  ampFoldBtn.addEventListener('click', ()=> ampPanel.classList.toggle('hidden'));
   ampBtn.addEventListener('click', ()=>{
-    if(!amp.on) setAmp(true);
-    else if(PC_MQ.matches) setAmp(false);          // PC: 電源のオン/オフ
-    else ampPanel.classList.toggle('hidden');       // スマホ: パネル開閉（鳴り続ける）
+    setAmp(!amp.on);                                // 電源のオン/オフ（オフ=無音）
   });
   // PCでは左サイドに常時表示、スマホでは元の位置（縦レイアウト）に戻す
   const sideRack = document.getElementById('sideRack');
@@ -2905,7 +3271,6 @@
       micRelease();
     }
     tunerBtn.classList.toggle('active', tuner.on);
-    ampApply();
   }
   tunerBtn.addEventListener('click', ()=> setTuner(!tuner.on));
   function micRelease(){ if(!state.micMode && !amp.on && !tuner.on) stopMic(); }
