@@ -1113,7 +1113,7 @@ registerProcessor('fbt-nam', N);
           <li><b>基本</b>：指板に出る青い印のポジションの音名を、選択肢から答えます。答えたあと、同じ音名の全ポジションが表示されます。</li>
           <li><b>🔄 逆引きモード</b>：音名が出るので、指板上でその音のポジションを<b>すべて</b>タップします。違う位置をタップすると不正解です。わからないときは「ギブアップ」を押します。</li>
           <li><b>🎤 実機モード</b>：マイクで実際のギターの音を聞き取ります。青い印の位置を弾くと、合っているか自動で判定します（単音のみ）。静かな場所で、チューニングを合わせてから使ってください。マイクの使用許可が必要です。</li>
-          <li>「🔄 逆引きモード」と「🎤 実機モード」を<b>両方オン</b>にすると、音名が出るので、その音をギターで弾いていきます。出題範囲内の、その音のすべての高さを弾けたら正解です。マイクでは弦までは区別できないため、同じ高さのポジション（例：6弦5フレットと5弦開放）は、1回弾けばまとめて見つかったことになります。違う音を弾くと不正解です。</li>
+          <li>「🔄 逆引きモード」と「🎤 実機モード」を<b>両方オン</b>にすると、音名が出るので、その音をギターで弾いていきます。出題範囲内の、その音のすべての高さを弾けたら正解です。マイクでは弦までは区別できないため、同じ高さのポジション（例：6弦5フレットと5弦開放）が複数ある場合は、その本数分だけ弾く必要があります（1回の発音につき1つ、1弦側から順に正解になります）。違う音を弾くと不正解です。</li>
           <li><b>カスタム／チャレンジ</b>：上のボタンで切り替えます（下の項目を参照）。</li>
           <li><b>設定</b>：楽器（ギター6・7弦、ベース4・5弦）、ナチュラル音のみ、五線譜の表示、回答制限時間、チューニング編集ができます。</li>
           <li>設定を変えると、いったん停止します。「スタート」を押すと再開します。</li>
@@ -1179,7 +1179,7 @@ registerProcessor('fbt-nam', N);
           <li><b>Basics</b>: Name the note at the blue marker on the fretboard by choosing from the answers. After you answer, every position of that note is highlighted.</li>
           <li><b>🔄 Reverse mode</b>: A note name is shown. Tap <b>all</b> of its positions on the fretboard. Tapping a wrong position counts as a miss. Press “give up” if you are stuck.</li>
           <li><b>🎤 Guitar mode</b>: Uses the microphone to listen to your real guitar. Play the marked position and the app checks it automatically (single notes only). Use it in a quiet place with your guitar in tune. Microphone permission is required.</li>
-          <li>Turn on <b>both</b> “🔄 Reverse mode” and “🎤 Guitar mode”: a note name is shown and you play it on your guitar. Play every pitch of that note within the range to get it right. The microphone cannot tell which string you used, so positions with the same pitch (e.g. 6th string 5th fret and 5th string open) are found together with one note. Playing a different note counts as a miss.</li>
+          <li>Turn on <b>both</b> “🔄 Reverse mode” and “🎤 Guitar mode”: a note name is shown and you play it on your guitar. Play every pitch of that note within the range to get it right. The microphone cannot tell which string you used, so when several positions share the same pitch (e.g. 6th string 5th fret and 5th string open), you need to play that pitch once per position (each note counts one position, starting from the 1st-string side). Playing a different note counts as a miss.</li>
           <li><b>Custom / Challenge</b>: Switch with the buttons at the top (see below).</li>
           <li><b>Settings</b>: Instrument (guitar 6/7 strings, bass 4/5 strings), natural notes only, showing the staff, answer time limit and tuning editor.</li>
           <li>Changing a setting pauses the quiz. Press “Start” to resume.</li>
@@ -2909,6 +2909,13 @@ registerProcessor('fbt-nam', N);
     n.midF.gain.value = (v.mid-.5)*18;
     n.treble.gain.value = (v.treble-.5)*20;
     n.wet.gain.value = v.reverb*0.9;
+    if(n.conv){
+      const wantRev = v.reverb > 0.02;
+      if(wantRev !== n.revOn){
+        n.revOn = wantRev;
+        try{ if(wantRev) n.cab.connect(n.conv); else n.cab.disconnect(n.conv); }catch(e){}
+      }
+    }
     n.dry.gain.value = 1;
     pedalApply(); modApply(); delayApply();
     if(n.gate && n.gate.port){
@@ -2940,7 +2947,7 @@ registerProcessor('fbt-nam', N);
     n.workletOk = !!c.__fbtWL;
     n.pre.connect(n.shaper); n.shaper.connect(n.bass);
     n.bass.connect(n.midF); n.midF.connect(n.treble); n.treble.connect(n.cab);
-    n.cab.connect(n.dry); n.cab.connect(n.conv); n.conv.connect(n.wet);
+    n.cab.connect(n.dry); n.conv.connect(n.wet); n.revOn = false;
     n.dry.connect(n.out); n.wet.connect(n.out);
     n.out.connect(n.modIn); n.modOut.connect(n.delIn); n.delOut.connect(n.vol); n.vol.connect(c.destination);
     amp.nodes = n; pedalBuild(); modBuild(); delayBuild(); ampApply();
@@ -2976,9 +2983,9 @@ registerProcessor('fbt-nam', N);
     try{ n.pre.disconnect(); }catch(e){}
     if(n.namOut){ try{ n.namOut.disconnect(); }catch(e){} }
     if(nam.on && n.namReady){
-      n.pre.connect(n.nam); n.namOut.connect(n.bass); n.cab.frequency.value = 12000;
+      n.pre.connect(n.nam); n.namOut.connect(n.bass); n.cab.frequency.value = 20000; n.cab.Q.value = 0.5; n.hp.frequency.value = 20;
     }else{
-      n.pre.connect(n.shaper); n.cab.frequency.value = 4800;
+      n.pre.connect(n.shaper); n.cab.frequency.value = 4800; n.cab.Q.value = 0.7; n.hp.frequency.value = 70;
     }
     ampApply();
   }
@@ -2999,6 +3006,11 @@ registerProcessor('fbt-nam', N);
     n.namReady = true;
     nam.info = (res.desc || nam.model.architecture || '') + (res.wasm ? ' · WASM' : ' · JS');
     namRoute(); namUI();
+  }
+  // NAMを使うときは音色の色付けをなくす（EQフラット・リバーブなし）。あとから自由に調整できる
+  function namFlat(){
+    ['bass','mid','treble'].forEach(k=> knobSet(k, 0.5, false));
+    knobSet('reverb', 0, false); ampPreset = null; ampMarkPreset(); ampApply(); ampSave();
   }
   function idbOp(op, key, val){
     return new Promise(res=>{
@@ -3026,6 +3038,7 @@ registerProcessor('fbt-nam', N);
     if(!amp.on){ await setAmp(true); if(!amp.on || !nam.model){ nam.on = false; namUI(); return; } }
     else { try{ await namAttach(); }catch(e){ failNam(e, prev); return; } }
     if(amp.nodes && !amp.nodes.namReady){ try{ await namAttach(); }catch(e){ failNam(e, prev); return; } }
+    namFlat();
     const sr = obj.sample_rate || 48000;
     if(mic.ctx && mic.ctx.sampleRate !== sr) alert(t('サンプルレートがモデル({r}Hz)と異なります。音が変わる場合があります。', { r:sr }));
     ampSave(); idbOp('put', 'nam', { name:nam.name, model:obj });
@@ -3309,7 +3322,7 @@ registerProcessor('fbt-nam', N);
 
 
   // 逆引き＋実機: 音名が出る → 出題範囲内のその音の「高さ」をすべて弾く。
-  // マイクでは弦までは分からないので、同じ高さのポジションはまとめて「見つけた」扱いにする。
+  // マイクでは弦までは分からないので、同じ高さが複数の弦にあるときは、1回の発音につき1つ（1弦側から）見つけた扱いにする。
   function handleReverseMic(midi, cents){
     const pc = CHROMATIC[((midi%12)+12)%12];
     const centsText = (cents>0?'+':'')+cents;
@@ -3321,7 +3334,10 @@ registerProcessor('fbt-nam', N);
       }else if(keys.every(k=> reverseState.found.has(k))){
         sub = t('この高さはもう見つけています');
       }else if(mic.stableCount >= MIC_STABLE_OK){
-        keys.forEach(k=> reverseState.found.add(k));
+        // 同じ高さが複数の弦にある場合は、1回の発音につき1つだけ（1弦側から順に）正解にする
+        const rest = keys.filter(k=> !reverseState.found.has(k));
+        rest.sort((a, b)=> (+b.split('-')[0]) - (+a.split('-')[0]));
+        reverseState.found.add(rest[0]);
         mic.heard = false;                       // 次の音は新しく弾いてもらう
         updateReversePromptUI();
         micStatusSet(t('♪ {note}（{cents}セント）', { note: midiName(midi), cents:centsText }) + `<span class="sub">${t('✔ 見つけました')}</span>`);
