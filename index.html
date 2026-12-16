@@ -978,6 +978,8 @@ window.BOARD = (function(){
   .rack-mod[data-mod=amp][data-amp=recto]{ --mc:#ff5a4d;
     background:radial-gradient(ellipse at 100% 0,rgba(255,60,40,.22),transparent 55%), repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 5px), #08090a; border-color:#7a2a26; box-shadow:inset 0 0 0 3px #000, inset 0 2px 0 rgba(255,255,255,.35), inset 0 -20px 40px -22px rgba(255,60,40,.35), 0 4px 18px rgba(0,0,0,.65); }
   .amp-model{ margin-right:6px; }
+  /* シンプル化のため一時的に非表示（機能は残してある） */
+  .control-group:has(> #tuningEditBtn), .control-group:has(> #reviewModeBtn){ display:none !important; }
 </style>
 </head>
 <body>
@@ -1547,7 +1549,7 @@ registerProcessor('fbt-ps', PS);
         <ul>
           <li><b>出題範囲設定</b>：出題する弦とフレット（0〜11）を自由に選べます。12フレットは0フレット（開放弦）と同じ音なので、出題しません。</li>
           <li><b>苦手問題を復習</b>：間違えた位置や、回答に4秒以上かかった位置だけを出題します。</li>
-          <li>通常の出題でも、苦手な位置と、まだ出ていない位置は出やすくなります。同じ位置は連続して出ません。</li>
+          <li>出題は完全ランダムです。同じ位置は連続して出ません。</li>
           <li>苦手な位置は、4回連続で正解すると解消されます。</li>
         </ul>
       </details>
@@ -1613,7 +1615,7 @@ registerProcessor('fbt-ps', PS);
         <ul>
           <li><b>Question range</b>: Choose which strings and frets (0–11) are asked. The 12th fret has the same notes as the open strings, so it is not asked.</li>
           <li><b>Review weak spots</b>: Only asks positions you missed or took 4 seconds or more to answer.</li>
-          <li>Even in normal play, weak positions and positions you have not seen yet come up more often. The same position never appears twice in a row.</li>
+          <li>Questions are fully random. The same position never appears twice in a row.</li>
           <li>A weak position is cleared after 4 correct answers in a row.</li>
         </ul>
       </details>
@@ -2048,8 +2050,7 @@ registerProcessor('fbt-ps', PS);
   // 出題の重み: 未出題は積極的に(4)、苦手は最大5、慣れた位置は1。
   const UNSEEN_WEIGHT = 4;
   function positionWeight(s, f){
-    if(!isSeen(s, f)) return UNSEEN_WEIGHT;
-    return 1 + Math.min(4, Math.round(weakScore(s, f)*0.5));
+    return 1;   // 学習データによる偏りなし（完全ランダム）
   }
 
   // 直前と同じ出題を連続させない
@@ -2123,7 +2124,7 @@ registerProcessor('fbt-ps', PS);
       const list = byPc[pc];
       const totalWeak = list.reduce((sum,p)=> sum + weakScore(p.s,p.f), 0);
       const unseenRatio = list.filter(p=> !isSeen(p.s,p.f)).length / list.length;
-      const weight = 1 + Math.min(4, Math.round(totalWeak*0.3)) + Math.round(unseenRatio*3);
+      const weight = 1;
       for(let i=0; i<weight; i++) weighted.push(pc);
     });
     const pc = weighted[Math.floor(Math.random()*weighted.length)];
