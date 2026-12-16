@@ -70,6 +70,13 @@
     '閉じる':'Close',
     '言語':'Language',
     // --- dynamic ---
+    '🎤 実機モード':'🎤 Guitar mode',
+    '青い印の位置を、実際のギターで弾いてください':'Play the marked position on your guitar',
+    '🎤 マイクの準備中…':'🎤 Getting the microphone ready…',
+    '🎤 弾いてみましょう':'🎤 Go ahead and play',
+    '♪ {note}（{cents}セント）':'♪ {note} ({cents} cents)',
+    '同じ音名ですが、オクターブが違います':'Right note, wrong octave',
+    'マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。':'The microphone is not available. Please allow microphone access in your settings.',
     '{n}弦':'String {n}',
     '{list}弦':'Strings {list}',
     '設定を変更しました。準備ができたらスタートしてください。':'Settings changed. Press Start when you are ready.',
@@ -483,6 +490,12 @@
   html[lang="ja"] .manual-lang[lang="en"], html[lang="en"] .manual-lang[lang="ja"]{ display:none; }
   html[lang="en"] .solfege{ display:none; }
   .lang-select{ margin-left:auto; margin-right:8px; font-size:0.8rem; }
+  .mic-panel{ margin:0 0 10px; }
+  .mic-panel.hidden{ display:none; }
+  .mic-status{ font-size:1rem; min-height:1.6em; margin-bottom:6px; }
+  .mic-status .sub{ display:block; font-size:0.8rem; color:var(--text-dim); }
+  .mic-level{ height:6px; border-radius:3px; background:var(--panel-border); overflow:hidden; }
+  #micLevelFill{ height:100%; width:0; background:var(--good); transition:width 0.06s linear; }
 </style>
 </head>
 <body>
@@ -543,6 +556,9 @@
     <div class="control-group">
       <button id="reverseModeBtn" type="button">🔄 逆引きモード</button>
     </div>
+    <div class="control-group">
+      <button id="micModeBtn" type="button">🎤 実機モード</button>
+    </div>
   </section>
 
   <section id="tuningPanel" class="tuning-panel"></section>
@@ -572,6 +588,10 @@
     <p id="questionText">青い印の位置の音名を答えてください</p>
     <div id="answerTimerWrap" class="answer-timer" style="display:none;">
       <div class="answer-timer-track"><div id="answerTimerFill" class="answer-timer-fill"></div></div>
+    </div>
+    <div id="micPanel" class="mic-panel hidden">
+      <div id="micStatus" class="mic-status"></div>
+      <div class="mic-level"><div id="micLevelFill"></div></div>
     </div>
     <div id="reversePrompt" class="reverse-prompt hidden">
       <div class="reverse-note-label">
@@ -688,6 +708,7 @@
         <ul>
           <li><b>基本</b>：指板に出る青い印のポジションの音名を、選択肢から答えます。答えたあと、同じ音名の全ポジションが表示されます。</li>
           <li><b>🔄 逆引きモード</b>：音名が出るので、指板上でその音のポジションを<b>すべて</b>タップします。違う位置をタップすると不正解です。わからないときは「ギブアップ」を押します。</li>
+          <li><b>🎤 実機モード</b>：マイクで実際のギターの音を聞き取ります。青い印の位置を弾くと、合っているか自動で判定します（単音のみ）。静かな場所で、チューニングを合わせてから使ってください。マイクの使用許可が必要です。</li>
           <li><b>カスタム／チャレンジ</b>：上のボタンで切り替えます（下の項目を参照）。</li>
           <li><b>設定</b>：楽器（ギター6・7弦、ベース4・5弦）、ナチュラル音のみ、五線譜の表示、回答制限時間、チューニング編集ができます。</li>
           <li>設定を変えると、いったん停止します。「スタート」を押すと再開します。</li>
@@ -752,6 +773,7 @@
         <ul>
           <li><b>Basics</b>: Name the note at the blue marker on the fretboard by choosing from the answers. After you answer, every position of that note is highlighted.</li>
           <li><b>🔄 Reverse mode</b>: A note name is shown. Tap <b>all</b> of its positions on the fretboard. Tapping a wrong position counts as a miss. Press “give up” if you are stuck.</li>
+          <li><b>🎤 Guitar mode</b>: Uses the microphone to listen to your real guitar. Play the marked position and the app checks it automatically (single notes only). Use it in a quiet place with your guitar in tune. Microphone permission is required.</li>
           <li><b>Custom / Challenge</b>: Switch with the buttons at the top (see below).</li>
           <li><b>Settings</b>: Instrument (guitar 6/7 strings, bass 4/5 strings), natural notes only, showing the staff, answer time limit and tuning editor.</li>
           <li>Changing a setting pauses the quiz. Press “Start” to resume.</li>
@@ -951,6 +973,7 @@
   const state = {
     reviewMode: false,
     reverseMode: false,
+    micMode: false,
     answered: false,
     idle: false, // true while waiting for the user to start after a settings change
     current: null, // {s, f, pc}
@@ -1104,6 +1127,10 @@
   const resetDataBtn = document.getElementById('resetDataBtn');
   const questionText = document.getElementById('questionText');
   const reversePrompt = document.getElementById('reversePrompt');
+  const micPanel = document.getElementById('micPanel');
+  const micStatus = document.getElementById('micStatus');
+  const micLevelFill = document.getElementById('micLevelFill');
+  const micModeBtn = document.getElementById('micModeBtn');
   const reverseSolfege = document.getElementById('reverseSolfege');
   const reverseLetter = document.getElementById('reverseLetter');
   const reverseFoundCount = document.getElementById('reverseFoundCount');
@@ -1255,7 +1282,8 @@
   function applyModeVisibility(){
     const rev = state.reverseMode;
     reversePrompt.classList.toggle('hidden', !rev);
-    answerRow.style.display = rev ? 'none' : 'flex';
+    micPanel.classList.toggle('hidden', !state.micMode);
+    answerRow.style.display = (rev || state.micMode) ? 'none' : 'flex';
   }
 
   function updateReversePromptUI(){
@@ -1320,9 +1348,16 @@
     state.questionStartTime = Date.now();
     feedbackEl.classList.add('hidden');
     nextBtn.classList.add('hidden');
-    questionText.textContent = t('青い印の位置の音名を答えてください');
-    renderFretboard();
-    renderChoices();
+    if(state.micMode){
+      questionText.textContent = t('青い印の位置を、実際のギターで弾いてください');
+      choicesEl.innerHTML = '';
+      micResetForQuestion();
+      renderFretboard();
+    }else{
+      questionText.textContent = t('青い印の位置の音名を答えてください');
+      renderFretboard();
+      renderChoices();
+    }
     startAnswerTimer();
   }
 
@@ -1340,6 +1375,8 @@
 
     applyModeVisibility();
     reversePrompt.classList.add('hidden');
+    micPanel.classList.toggle('hidden', !state.micMode);
+    if(state.micMode) micStatusSet('');
     answerRow.style.display = 'none';
     choicesEl.innerHTML = '';
     feedbackEl.classList.add('hidden');
@@ -2150,6 +2187,168 @@
     showIdleState();
   });
 
+  // ---------- 実機モード: マイク入力でギターの単音を判定する ----------
+  const MIC_RMS_GATE = 0.012;      // これ未満は無音扱い
+  const MIC_STABLE_OK = 3;         // 同じ音が続いたと見なすフレーム数（1フレーム=約50ms）
+  const MIC_STABLE_WRONG = 8;      // 違う音が続いたら不正解にするフレーム数
+  const MIC_CENTS_MAX = 40;        // 音程のずれがこれを超える検出は無視
+  const mic = {
+    ctx:null, stream:null, analyser:null, buf:null, timer:null, ready:false,
+    slowEnv:0, heard:false, onsetAt:0, stableMidi:null, stableCount:0, minFreq:60
+  };
+
+  function midiToFreq(m){ return 440*Math.pow(2, (m-69)/12); }
+  function midiName(m){ return CHROMATIC[((m%12)+12)%12] + (Math.floor(m/12)-1); }
+  function targetMidiOf(q){
+    const { noteName, octave } = pitchWithOctaveAt(q.s, q.f);
+    return 12*(octave+1) + NOTE_INDEX[noteName];
+  }
+
+  // YIN 法による基本周波数の検出。見つからなければ null。
+  function yinDetect(buf, sampleRate, minFreq, maxFreq){
+    const tauMax = Math.min(Math.floor(sampleRate/minFreq), Math.floor(buf.length/2));
+    const tauMin = Math.max(2, Math.floor(sampleRate/maxFreq));
+    const W = buf.length - tauMax;
+    if(W < tauMax) return null;
+    const d = new Float32Array(tauMax+1);
+    for(let tau=1; tau<=tauMax; tau++){
+      let sum = 0;
+      for(let i=0; i<W; i++){ const x = buf[i]-buf[i+tau]; sum += x*x; }
+      d[tau] = sum;
+    }
+    let running = 0;
+    const cmnd = new Float32Array(tauMax+1);
+    cmnd[0] = 1;
+    for(let tau=1; tau<=tauMax; tau++){
+      running += d[tau];
+      cmnd[tau] = running > 0 ? d[tau]*tau/running : 1;
+    }
+    const THRESH = 0.15;
+    let tau = -1;
+    for(let i=tauMin; i<tauMax; i++){
+      if(cmnd[i] < THRESH){
+        while(i+1<tauMax && cmnd[i+1] < cmnd[i]) i++;
+        tau = i; break;
+      }
+    }
+    if(tau === -1) return null;
+    // 放物線補間で精度を上げる
+    const a = cmnd[tau-1], b = cmnd[tau], c = cmnd[tau+1] !== undefined ? cmnd[tau+1] : cmnd[tau];
+    const denom = (a + c - 2*b);
+    const shift = denom !== 0 ? (a - c)/(2*denom) : 0;
+    return { freq: sampleRate/(tau+shift), clarity: 1 - cmnd[tau] };
+  }
+
+  function micStatusSet(html){ micStatus.innerHTML = html; }
+
+  function micResetForQuestion(){
+    mic.heard = false; mic.stableMidi = null; mic.stableCount = 0;
+    if(state.current){
+      // 出題範囲の最低音から検出下限を決める（開放弦より少し下まで）
+      const strings = getCurrentTuning();
+      const filter = getStringFilter();
+      let lowest = Infinity;
+      for(let s=0; s<strings.length; s++){
+        if(!filter[s]) continue;
+        const m = targetMidiOf({ s, f:0 });
+        if(m < lowest) lowest = m;
+      }
+      mic.minFreq = midiToFreq(isFinite(lowest) ? lowest : 40) * 0.85;
+    }
+    micStatusSet(t('🎤 弾いてみましょう'));
+  }
+
+  async function startMic(){
+    if(mic.ready) return true;
+    try{
+      mic.stream = await navigator.mediaDevices.getUserMedia({
+        audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      mic.ctx = new AC();
+      if(mic.ctx.state === 'suspended') await mic.ctx.resume();
+      const src = mic.ctx.createMediaStreamSource(mic.stream);
+      mic.analyser = mic.ctx.createAnalyser();
+      mic.analyser.fftSize = 4096;
+      mic.analyser.smoothingTimeConstant = 0;
+      src.connect(mic.analyser);      // スピーカーには出力しない
+      mic.buf = new Float32Array(mic.analyser.fftSize);
+      mic.timer = setInterval(micTick, 50);
+      mic.ready = true;
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  function stopMic(){
+    if(mic.timer){ clearInterval(mic.timer); mic.timer = null; }
+    if(mic.stream){ mic.stream.getTracks().forEach(tr=> tr.stop()); mic.stream = null; }
+    if(mic.ctx){ try{ mic.ctx.close(); }catch(e){} mic.ctx = null; }
+    mic.analyser = null; mic.ready = false;
+    micLevelFill.style.width = '0';
+  }
+
+  function micTick(){
+    if(!mic.ready || !mic.analyser) return;
+    mic.analyser.getFloatTimeDomainData(mic.buf);
+    let sum = 0;
+    for(let i=0; i<mic.buf.length; i++) sum += mic.buf[i]*mic.buf[i];
+    const rms = Math.sqrt(sum/mic.buf.length);
+    micLevelFill.style.width = Math.min(100, rms*600) + '%';
+
+    // 新しく弾いた音（オンセット）だけを判定する。前の音の余韻は無視する。
+    const onset = rms > MIC_RMS_GATE && rms > mic.slowEnv*1.8;
+    mic.slowEnv = mic.slowEnv*0.9 + rms*0.1;
+    if(!state.micMode || state.answered || state.idle || !state.current) return;
+    if(onset){
+      mic.heard = true; mic.onsetAt = Date.now();
+      mic.stableMidi = null; mic.stableCount = 0;
+    }
+    if(!mic.heard) return;
+    if(rms < MIC_RMS_GATE){ mic.stableMidi = null; mic.stableCount = 0; return; }
+    if(Date.now() - mic.onsetAt < 80) return;   // ピッキング直後の不安定な部分は飛ばす
+
+    const r = yinDetect(mic.buf, mic.ctx.sampleRate, mic.minFreq, 1400);
+    if(!r || r.clarity < 0.8){ mic.stableMidi = null; mic.stableCount = 0; return; }
+    const exact = 69 + 12*Math.log2(r.freq/440);
+    const midi = Math.round(exact);
+    const cents = Math.round((exact-midi)*100);
+    if(Math.abs(cents) > MIC_CENTS_MAX){ mic.stableMidi = null; mic.stableCount = 0; return; }
+
+    if(midi === mic.stableMidi) mic.stableCount++; else { mic.stableMidi = midi; mic.stableCount = 1; }
+    const target = targetMidiOf(state.current);
+    const sameName = ((midi%12)+12)%12 === ((target%12)+12)%12;
+    micStatusSet(t('♪ {note}（{cents}セント）', { note: midiName(midi), cents: (cents>0?'+':'')+cents })
+      + (sameName && midi !== target ? `<span class="sub">${t('同じ音名ですが、オクターブが違います')}</span>` : ''));
+
+    if(midi === target && mic.stableCount >= MIC_STABLE_OK){
+      onAnswer(state.current.pc, null);                 // 正解
+    }else if(!sameName && mic.stableCount >= MIC_STABLE_WRONG){
+      onAnswer(CHROMATIC[((midi%12)+12)%12], null);     // 不正解（違う音名が続いた）
+    }
+  }
+
+  async function setMicMode(on){
+    if(on){
+      micStatusSet(t('🎤 マイクの準備中…'));
+      const ok = await startMic();
+      if(!ok){
+        alert(t('マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。'));
+        state.micMode = false; stopMic();
+        updateModeUI(); showIdleState();
+        return;
+      }
+      state.micMode = true;
+      state.reverseMode = false;
+    }else{
+      state.micMode = false;
+      stopMic();
+    }
+    updateModeUI();
+    showIdleState();
+  }
+
   // ---------- mode / UI wiring ----------
   const modeCustomBtn = document.getElementById('modeCustomBtn');
   const modeChallengeBtn = document.getElementById('modeChallengeBtn');
@@ -2182,9 +2381,11 @@
     updateChallengeStatus();
     reviewModeBtn.classList.toggle('active', state.reviewMode);
     reverseModeBtn.classList.toggle('active', state.reverseMode);
+    micModeBtn.classList.toggle('active', state.micMode);
     const labels = [];
     if(isChallenge()) labels.push(t('🏆 チャレンジ'));
     if(state.reverseMode) labels.push(t('🔄 逆引きモード'));
+    if(state.micMode) labels.push(t('🎤 実機モード'));
     if(state.reviewMode) labels.push(t('🔁 苦手問題復習モード'));
     modeLabel.textContent = labels.join(' + ');
   }
@@ -2236,9 +2437,12 @@
 
   reverseModeBtn.addEventListener('click', ()=>{
     state.reverseMode = !state.reverseMode;
+    if(state.reverseMode && state.micMode){ state.micMode = false; stopMic(); }
     updateModeUI();
     showIdleState();
   });
+
+  micModeBtn.addEventListener('click', ()=> setMicMode(!state.micMode));
 
   giveUpBtn.addEventListener('click', ()=>{
     if(state.reverseMode && !state.answered && !state.idle) failReverseQuestion('giveup');
