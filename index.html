@@ -71,6 +71,10 @@
     '言語':'Language',
     // --- dynamic ---
     '🎤 実機モード':'🎤 Guitar mode',
+    '🔊 アンプ':'🔊 Amp',
+    'ドライブ':'Drive',
+    '音量':'Volume',
+    'イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）':'Headphones recommended (speakers will cause feedback)',
     '指定の音名を、実際のギターで弾いてください。出題範囲内の、すべての高さを見つけましょう':'Play this note on your guitar. Find every pitch of it within the range',
     'この高さはもう見つけています':'Already found',
     '出題範囲外の高さです':'Outside the question range',
@@ -501,6 +505,10 @@
   .mic-status .sub{ display:block; font-size:0.8rem; color:var(--text-dim); }
   .mic-level{ height:6px; border-radius:3px; background:var(--panel-border); overflow:hidden; }
   #micLevelFill{ height:100%; width:0; background:var(--good); transition:width 0.06s linear; }
+.amp-panel{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:8px 0; font-size:14px; }
+  .amp-panel.hidden{ display:none; }
+  .amp-panel input{ vertical-align:middle; width:130px; }
+  .amp-note{ flex-basis:100%; font-size:12px; opacity:.7; }
 </style>
 </head>
 <body>
@@ -564,6 +572,15 @@
     <div class="control-group">
       <button id="micModeBtn" type="button">🎤 実機モード</button>
     </div>
+    <div class="control-group">
+      <button id="ampBtn" type="button">🔊 アンプ</button>
+    </div>
+  </section>
+
+  <section id="ampPanel" class="amp-panel hidden">
+    <label>ドライブ <input type="range" id="ampDrive" min="0" max="100" value="45"></label>
+    <label>音量 <input type="range" id="ampVol" min="0" max="100" value="50"></label>
+    <div class="amp-note">イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）</div>
   </section>
 
   <section id="tuningPanel" class="tuning-panel"></section>
@@ -2209,8 +2226,8 @@
 
   // ---------- 実機モード: マイク入力でギターの単音を判定する ----------
   const MIC_RMS_GATE = 0.012;      // これ未満は無音扱い
-  const MIC_STABLE_OK = 3;         // 同じ音が続いたと見なすフレーム数（1フレーム=約50ms）
-  const MIC_STABLE_WRONG = 8;      // 違う音が続いたら不正解にするフレーム数
+  const MIC_STABLE_OK = 4;         // 同じ音が続いたと見なすフレーム数（1フレーム=約25ms）
+  const MIC_STABLE_WRONG = 16;     // 違う音が続いたら不正解にするフレーム数
   const MIC_CENTS_MAX = 40;        // 音程のずれがこれを超える検出は無視
   const mic = {
     ctx:null, stream:null, analyser:null, buf:null, timer:null, ready:false,
@@ -2291,9 +2308,10 @@
       mic.analyser = mic.ctx.createAnalyser();
       mic.analyser.fftSize = 4096;
       mic.analyser.smoothingTimeConstant = 0;
-      src.connect(mic.analyser);      // スピーカーには出力しない
+      mic.src = src;
+      src.connect(mic.analyser);      // アンプOFFならスピーカーには出力しない
       mic.buf = new Float32Array(mic.analyser.fftSize);
-      mic.timer = setInterval(micTick, 50);
+      mic.timer = setInterval(micTick, 25);
       mic.ready = true;
       return true;
     }catch(e){
@@ -2301,7 +2319,57 @@
     }
   }
 
+  // ---------- 簡易アンプシミュレータ ----------
+  const ampBtn = document.getElementById('ampBtn');
+  const ampPanel = document.getElementById('ampPanel');
+  const ampDrive = document.getElementById('ampDrive');
+  const ampVol = document.getElementById('ampVol');
+  const amp = { on:false, nodes:null };
+  function driveCurve(k){
+    const n = 1024, c = new Float32Array(n);
+    for(let i=0;i<n;i++){ const x = i*2/n-1; c[i] = Math.tanh(x*k)/Math.tanh(k); }
+    return c;
+  }
+  function ampApply(){
+    if(!amp.nodes) return;
+    const d = +ampDrive.value/100;
+    amp.nodes.pre.gain.value = 1 + d*14;
+    amp.nodes.shaper.curve = driveCurve(1 + d*9);
+    amp.nodes.out.gain.value = Math.pow(+ampVol.value/100, 2)*1.2;
+  }
+  function ampBuild(){
+    const c = mic.ctx, n = {};
+    n.hp = c.createBiquadFilter(); n.hp.type='highpass'; n.hp.frequency.value=80;
+    n.pre = c.createGain();
+    n.shaper = c.createWaveShaper(); n.shaper.oversample='4x';
+    n.lp = c.createBiquadFilter(); n.lp.type='lowpass'; n.lp.frequency.value=4500; n.lp.Q.value=0.7;
+    n.mid = c.createBiquadFilter(); n.mid.type='peaking'; n.mid.frequency.value=800; n.mid.gain.value=3;
+    n.out = c.createGain();
+    mic.src.connect(n.hp); n.hp.connect(n.pre); n.pre.connect(n.shaper); n.shaper.connect(n.mid);
+    n.mid.connect(n.lp); n.lp.connect(n.out); n.out.connect(c.destination);
+    amp.nodes = n; ampApply();
+  }
+  function ampTeardown(){
+    if(amp.nodes){ try{ mic.src.disconnect(amp.nodes.hp); amp.nodes.out.disconnect(); }catch(e){} amp.nodes = null; }
+  }
+  async function setAmp(on){
+    if(on){
+      const ok = await startMic();
+      if(!ok){ alert(t('マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。')); return; }
+      amp.on = true; ampBuild();
+    }else{
+      amp.on = false; ampTeardown();
+      if(!state.micMode) stopMic();
+    }
+    ampBtn.classList.toggle('active', amp.on);
+    ampPanel.classList.toggle('hidden', !amp.on);
+  }
+  ampBtn.addEventListener('click', ()=> setAmp(!amp.on));
+  ampDrive.addEventListener('input', ampApply);
+  ampVol.addEventListener('input', ampApply);
+
   function stopMic(){
+    ampTeardown();
     if(mic.timer){ clearInterval(mic.timer); mic.timer = null; }
     if(mic.stream){ mic.stream.getTracks().forEach(tr=> tr.stop()); mic.stream = null; }
     if(mic.ctx){ try{ mic.ctx.close(); }catch(e){} mic.ctx = null; }
@@ -2313,13 +2381,14 @@
     if(!mic.ready || !mic.analyser) return;
     mic.analyser.getFloatTimeDomainData(mic.buf);
     let sum = 0;
-    for(let i=0; i<mic.buf.length; i++) sum += mic.buf[i]*mic.buf[i];
-    const rms = Math.sqrt(sum/mic.buf.length);
+    const n0 = mic.buf.length-1024;
+    for(let i=n0; i<mic.buf.length; i++) sum += mic.buf[i]*mic.buf[i];
+    const rms = Math.sqrt(sum/1024);
     micLevelFill.style.width = Math.min(100, rms*600) + '%';
 
     // 新しく弾いた音（オンセット）だけを判定する。前の音の余韻は無視する。
     const onset = rms > MIC_RMS_GATE && rms > mic.slowEnv*1.8;
-    mic.slowEnv = mic.slowEnv*0.9 + rms*0.1;
+    mic.slowEnv = mic.slowEnv*0.95 + rms*0.05;
     const hasQuestion = state.reverseMode ? reverseState.targets.length>0 : !!state.current;
     if(!state.micMode || state.answered || state.idle || !hasQuestion) return;
     if(onset){
@@ -2328,9 +2397,9 @@
     }
     if(!mic.heard) return;
     if(rms < MIC_RMS_GATE){ mic.stableMidi = null; mic.stableCount = 0; return; }
-    if(Date.now() - mic.onsetAt < 80) return;   // ピッキング直後の不安定な部分は飛ばす
+    if(Date.now() - mic.onsetAt < 50) return;   // ピッキング直後の不安定な部分は飛ばす
 
-    const r = yinDetect(mic.buf, mic.ctx.sampleRate, mic.minFreq, 1400);
+    const r = yinDetect(mic.buf.subarray(mic.buf.length-2048), mic.ctx.sampleRate, mic.minFreq, 1400);
     if(!r || r.clarity < 0.8){ mic.stableMidi = null; mic.stableCount = 0; return; }
     const exact = 69 + 12*Math.log2(r.freq/440);
     const midi = Math.round(exact);
@@ -2393,7 +2462,7 @@
       state.micMode = true;
     }else{
       state.micMode = false;
-      stopMic();
+      if(!amp.on) stopMic();
     }
     updateModeUI();
     showIdleState();
