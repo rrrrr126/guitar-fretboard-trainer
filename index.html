@@ -30,6 +30,7 @@
     'マニュアルを開く':'Open manual',
     '📖 マニュアル':'📖 Manual',
     '指板の音名トレーニングとメトロノームで練習しよう':'Practice fretboard note names and keep time with the metronome',
+    '指板の音名トレーニング＆メトロノーム':'Fretboard note training & metronome',
     '🎵 音名トレーニング':'🎵 Note Training',
     '🎼 メトロノーム':'🎼 Metronome',
     '🎸 コード判定':'🎸 Chord Finder',
@@ -77,6 +78,7 @@
     '秒後':'s',
     '📂 NAMを読み込む':'📂 Load NAM',
     '— プリセット —':'— Presets —',
+    '共有されたラック構成を読み込みますか？':'Load the shared rack setup?',
     '初期構成':'Default rack',
     '💾 保存':'💾 Save',
     'プリセット名を入力してください':'Enter a preset name',
@@ -657,6 +659,110 @@
   .knob-val{ color:#8c99b5; }
   .rack-mod.dragging{ background:#1b2747; }
   .help-btn{ border-radius:999px; }
+
+  /* ===== UI v2: 共通ヘッダー＋2カラムのスタジオ風レイアウト ===== */
+  body{ flex-wrap:wrap; align-content:flex-start; padding:0 16px 24px; }
+  .topbar{ flex:0 0 calc(100% + 32px); margin:0 -16px 16px; padding:10px 20px; display:flex; align-items:center; gap:16px;
+    background:linear-gradient(180deg,#0f1830,#0b1226); border-bottom:1px solid #1e2b47; box-shadow:0 4px 20px rgba(0,0,0,.4); position:sticky; top:0; z-index:40; }
+  .tb-brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .tb-brand .logo{ width:40px; height:24px; color:var(--accent); filter:drop-shadow(0 0 6px rgba(53,196,240,.7)); flex:none; }
+  .tb-name{ font-weight:800; letter-spacing:.08em; font-size:1.05rem; white-space:nowrap; }
+  .tb-status{ font-size:.66rem; letter-spacing:.06em; color:#6b7893; white-space:nowrap; }
+  .tb-status.on{ color:#3ddc84; }
+  .tb-nav{ display:flex; gap:4px; margin:0 auto; padding:4px; border-radius:12px; background:#0a1022; border:1px solid #1e2b47; }
+  .tb-nav button{ border:1px solid transparent; background:transparent; color:#aab6d3; font-weight:700; font-size:.78rem; letter-spacing:.06em; padding:8px 16px; border-radius:9px; white-space:nowrap; }
+  .tb-nav button.on{ background:#13284a; color:#fff; border-color:#2f7fb8; box-shadow:0 0 12px rgba(53,196,240,.35), inset 0 0 8px rgba(53,196,240,.15); }
+  .tb-right{ display:flex; align-items:center; gap:16px; margin-left:auto; }
+  .tb-nav + .tb-right{ margin-left:0; }
+  .gvol-wrap{ display:inline-flex !important; flex-direction:column; align-items:flex-start; gap:2px; margin:0; font-size:12px; }
+  .gvol-wrap.hidden{ opacity:.4; pointer-events:none; }
+  .gv-t{ font-size:.58rem; letter-spacing:.14em; color:#7e8aa6; font-weight:700; }
+  .gv-r{ display:flex; align-items:center; gap:6px; }
+  .gvol-wrap input{ width:110px; accent-color:#dfe6f7; }
+  .tb-tuner{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:transparent !important; border:none !important; padding:0 !important; font-size:.85rem; cursor:pointer; }
+  .tb-tuner b{ font-weight:600; }
+  .tb-tuner i{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#3a4560; margin-left:4px; }
+  .tb-tuner i.on{ background:#3ddc84; box-shadow:0 0 8px #3ddc84; }
+  .topbar .help-btn{ margin:0; align-self:auto; border-radius:8px; padding:7px 12px; font-size:.75rem; letter-spacing:.06em; background:#101a33; }
+  @media (max-width:1100px){ .tb-nav{ display:none; } .tb-right{ margin-left:auto; } }
+  .topbar .help-btn{ white-space:nowrap; }
+  @media (max-width:560px){ .topbar{ padding:8px 12px; gap:8px; } .tb-brand{ flex:1; min-width:0; } .tb-name{ font-size:.72rem; letter-spacing:.04em; overflow:hidden; text-overflow:ellipsis; } .tb-brand .logo{ width:30px; } .tb-status, .tb-tuner, .gvol-wrap .gv-t{ display:none; } .gvol-wrap input{ width:60px; } .topbar .help-btn{ padding:6px 8px; font-size:.65rem; } .tb-right{ gap:8px; flex:none; } .tab-btn{ font-size:.7rem; padding:9px 2px; } }
+  .settings-dlg{ background:#131b2e; color:var(--text); border:1px solid #2b3a5c; border-radius:14px; padding:18px 22px; min-width:260px; }
+  .settings-dlg::backdrop{ background:rgba(0,0,0,.6); }
+  .settings-dlg h3{ margin:0 0 12px; letter-spacing:.12em; font-size:.95rem; }
+  .set-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0; font-size:.85rem; }
+  @media (min-width:1100px){
+    .side-rack{ top:84px; max-height:calc(100vh - 100px); background:transparent; border:none; padding:0; }
+  }
+  .side-rack .rack-bar{ margin:0 0 10px; }
+  h1{ font-size:1.7rem; margin:6px 0 0; letter-spacing:.06em; }
+  .subtitle{ margin:2px 0 8px; font-size:.85rem; }
+  /* タブ */
+  .tab-bar{ gap:10px; }
+  .tab-btn{ font-size:.85rem; padding:11px 6px; border-radius:10px; background:#101a33; border:1px solid #243049; color:#c3cde6; }
+  .tab-btn.active{ background:linear-gradient(180deg,#27b6ea,#1b94c8); border-color:#6fdcff; color:#031521; box-shadow:0 0 16px rgba(53,196,240,.5); }
+  .mode-switch{ padding:3px !important; gap:2px !important; background:#0c1430 !important; border:1px solid #243049 !important; border-radius:12px !important; box-shadow:none !important; }
+  .mode-switch button{ background:transparent; border:1px solid transparent; border-radius:9px; color:#9fb0d3; }
+  .mode-switch button.active{ background:#16305a; color:#6fd6ff; border-color:#2f7fb8; box-shadow:0 0 10px rgba(53,196,240,.3); }
+  .stats{ background:#0e1730 !important; box-shadow:none !important; padding:10px 14px !important; gap:28px !important; }
+  .stats span{ color:#9fb0d3; } .stats b{ color:#fff; font-size:1.05em; }
+  /* 指板 */
+  .fretboard-wrap{ background:#0e1730 !important; padding:16px 10px 8px; }
+  /* 選択肢ボタン */
+  .choice-btn{ flex-direction:column-reverse; min-width:62px; height:62px; justify-content:center; border-radius:10px; background:#131f3d; border:1px solid #2b3a5c; gap:1px; }
+  .choice-btn .letter{ font-size:1.3rem; color:#fff; }
+  .choice-btn .solfege{ font-size:.72rem; font-weight:600; color:#9fb0d3; }
+  .choice-btn:hover{ border-color:#35c4f0; box-shadow:0 0 10px rgba(53,196,240,.3); }
+  .question-area #questionText{ font-weight:700; font-size:1rem; }
+  /* 苦手ポジション */
+  .weak-panel h2{ color:#e8eefc; font-size:.9rem; letter-spacing:.04em; }
+  .weak-body{ display:flex; align-items:center; gap:14px; }
+  .weak-heat{ display:grid; gap:2px; width:150px; flex:none; padding:5px; background:#0a1022; border:1px solid #243049; border-radius:6px; }
+  .weak-heat i{ aspect-ratio:1.5; border-radius:2px; display:block; }
+  #weakList{ flex:1; min-width:0; font-size:.78rem; color:#c3cde6; padding-left:1.1em; }
+  .weak-body #resetDataBtn{ flex:none; font-size:.72rem; background:#101a33; color:#c3cde6; align-self:flex-end; }
+  @media (max-width:560px){ .weak-body{ flex-wrap:wrap; } }
+  /* チューナー（半円メーター） */
+  .tuner{ padding:12px 16px 14px; background:linear-gradient(180deg,#151f3a,#101830) !important; }
+  .tuner-title{ position:absolute; display:none; }
+  .tuner{ position:relative; }
+  .tuner-gauge{ width:min(100%,360px); display:block; margin:0 auto; }
+  .tg-cap{ fill:#8c99b5; font-size:11px; letter-spacing:.04em; } .tg-pm{ fill:#8c99b5; font-size:16px; }
+  .tuner-needle line{ stroke:#ff6b6b; stroke-width:3.5; stroke-linecap:round; }
+  .tuner-needle.ok line{ stroke:#3ddc84; filter:drop-shadow(0 0 4px #3ddc84); }
+  .tuner-needle{ transition:transform .12s ease-out; }
+  .tuner-note{ font-size:48px; margin:-60px 0 0; min-height:0; position:relative; line-height:1.1; }
+  .tuner-note.idle{ opacity:.35; }
+  .tuner-info{ display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; color:#8c99b5; min-height:32px; margin-top:2px; }
+  .tuner-strings span{ width:24px; height:24px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid #2b3a5c; color:#aab6d3; }
+  .tuner-strings span.on{ background:#35c4f0; color:#031521; border-color:#35c4f0; box-shadow:0 0 10px rgba(53,196,240,.6); }
+  /* プリセットバー */
+  .rack-presets{ padding:8px; background:#101a33; border:1px solid #243049; border-radius:12px; flex-wrap:wrap; }
+  .rack-presets select{ min-width:140px; }
+  .rack-presets button{ font-size:.72rem; letter-spacing:.06em; font-weight:700; padding:7px 10px; background:#16213f; }
+  /* ラック機材カード */
+  .amp-panel{ gap:10px; margin:10px 0 0; }
+  .rack-list{ gap:10px; }
+  .rack-mod{ padding:12px 16px 12px; background:linear-gradient(180deg,#141e3b,#0f1830); border:1px solid color-mix(in srgb, var(--mc) 40%, #243049); border-left:4px solid var(--mc); box-shadow:0 4px 16px rgba(0,0,0,.35), 0 0 16px color-mix(in srgb, var(--mc) 10%, transparent); }
+  .mod-head{ margin-bottom:8px; flex-wrap:nowrap; }
+  .mod-title{ font-size:.82rem; color:#f1f5ff; letter-spacing:.1em; }
+  .mod-sub{ font-size:.72rem; color:#8c99b5; margin-left:-2px; }
+  .mod-opts button{ min-width:26px; }
+  .mod-opts .mv, .mod-opts .mod-del{ background:#16213f; border:1px solid #2b3a5c; color:#aab6d3; border-radius:6px; }
+  .mod-opts .mod-del:hover{ background:#7a2f3a; color:#fff; }
+  .amp-knobs{ gap:6px 2px; }
+  .knob-wrap{ color:var(--mc); }
+  .knob{ max-width:54px; }
+  .knob .knob-svg{ filter:drop-shadow(0 0 3px color-mix(in srgb, var(--mc) 55%, transparent)); overflow:visible; }
+  .knob-label{ font-size:.62rem; letter-spacing:.1em; color:#dbe4fa; margin-top:2px; }
+  .knob-val{ font-size:.62rem; color:#8c99b5; }
+  .nam-row{ gap:10px; margin-bottom:8px; flex-wrap:nowrap; }
+  .nam-row select{ background:#0b1226; border:1px solid #2b3a5c; border-radius:8px; padding:9px 10px; font-size:.8rem; }
+  .nam-row .nam-load{ background:transparent; border:1px solid #f0a23a; color:#ffc46b; font-weight:700; letter-spacing:.08em; padding:8px 14px; border-radius:8px; white-space:nowrap; font-size:.72rem; }
+  .nam-row .nam-load:hover{ background:rgba(240,162,58,.15); }
+  .rack-add > button{ padding:11px; font-size:.78rem; letter-spacing:.14em; font-weight:700; background:#101a33; border:1px solid #2b3a5c; color:#dbe4fa; border-radius:10px; }
+  .rack-add > button:hover{ border-color:#35c4f0; color:#fff; }
+  .rack-bar button{ border-radius:10px; padding:7px 14px; font-weight:700; letter-spacing:.04em; }
 </style>
 </head>
 <body>
@@ -900,10 +1006,31 @@ class N extends AudioWorkletProcessor{
 registerProcessor('fbt-nam', N);
 
 </script>
+<header class="topbar" id="topbar">
+  <div class="tb-brand">
+    <svg class="logo" viewBox="0 0 40 24" aria-hidden="true"><path d="M1 12h5l3-9 5 18 5-14 4 8 3-3h13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><div class="tb-name">FRETBOARD STUDIO</div><div class="tb-status" id="tbStatus">OFFLINE</div></div>
+  </div>
+  <nav class="tb-nav" aria-label="Sections">
+    <button type="button" class="on" data-nav="amp">▦ AMP SIMULATOR</button>
+    <button type="button" data-nav="practice">🎓 PRACTICE TOOL</button>
+    <button type="button" data-nav="settings">⚙ SETTINGS</button>
+  </nav>
+  <div class="tb-right">
+    <label class="gvol-wrap hidden" id="gvolWrap"><span class="gv-t">OUTPUT LEVEL</span><span class="gv-r">🔈 <input type="range" id="ampGVol" min="0" max="100" value="70" aria-label="Volume"></span></label>
+    <button type="button" class="tb-tuner" id="tbTuner" title="TUNER"><span class="gv-t">TUNER</span><span><b id="tbTunerNote">–</b> <i id="tbTunerDot"></i></span></button>
+    <button id="manualBtn" class="help-btn" type="button" aria-label="マニュアルを開く">📖 マニュアル</button>
+  </div>
+</header>
+<dialog id="settingsDialog" class="settings-dlg">
+  <h3>⚙ SETTINGS</h3>
+  <label class="set-row">言語 / Language <select id="langSelect2"><option value="ja">日本語</option><option value="en">English</option></select></label>
+  <div class="set-row"><button type="button" id="setResetBtn">学習データをリセット</button></div>
+  <div class="set-row"><button type="button" id="setCloseBtn">閉じる</button></div>
+</dialog>
 <div class="app">
-  <button id="manualBtn" class="help-btn" type="button" aria-label="マニュアルを開く">📖 マニュアル</button>
-  <h1><svg class="logo" viewBox="0 0 40 24" aria-hidden="true"><path d="M1 12h5l3-9 5 18 5-14 4 8 3-3h13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ギター指板トレーナー</h1>
-  <p class="subtitle">指板の音名トレーニングとメトロノームで練習しよう</p>
+  <h1>ギター指板トレーナー</h1>
+  <p class="subtitle">指板の音名トレーニング＆メトロノーム</p>
 
   <div class="tab-bar">
     <button class="tab-btn active" id="tabBtnNotes" type="button" data-tab="notes">🎵 音名トレーニング</button>
@@ -972,12 +1099,16 @@ registerProcessor('fbt-nam', N);
       <button id="tunerBtn" type="button">🎵 チューナー</button>
       <button id="ampBtn" type="button">🔊 アンプ</button>
       <button id="ampFoldBtn" type="button" class="hidden" aria-label="パネルを開閉">▾</button>
-      <label class="gvol-wrap hidden" id="gvolWrap">🔈 <input type="range" id="ampGVol" min="0" max="100" value="70" aria-label="Volume"></label>
     </div>
   <section id="tunerPanel" class="tuner hidden">
     <div class="tuner-title">TUNER</div>
+    <svg class="tuner-gauge" viewBox="0 0 300 100" aria-hidden="true">
+      <text x="150" y="14" class="tg-cap" text-anchor="middle">Cents</text>
+      <g id="tunerTicks"></g>
+      <text x="30" y="66" class="tg-pm" text-anchor="middle">−</text><text x="270" y="66" class="tg-pm" text-anchor="middle">+</text>
+      <g id="tunerNeedle" class="tuner-needle" style="transform-origin:150px 128px"><line x1="150" y1="24" x2="150" y2="48" /></g>
+    </svg>
     <div id="tunerNote" class="tuner-note idle"><span id="tunerSolfege" class="solfege"></span><span id="tunerLetter">–</span><small id="tunerOct"></small></div>
-    <div class="tuner-meter"><div id="tunerNeedle" class="tuner-needle"></div></div>
     <div id="tunerInfo" class="tuner-info"></div>
     <div id="tunerStrings" class="tuner-strings"></div>
   </section>
@@ -985,7 +1116,9 @@ registerProcessor('fbt-nam', N);
   <section id="ampPanel" class="amp-panel hidden">
     <div class="rack-presets">
       <select id="rackPresetSel" aria-label="Rack preset"></select>
-      <button id="rackPresetSave" type="button">💾 保存</button>
+      <button id="rackPresetSave" type="button">▣ SAVE</button>
+      <button id="rackPresetSaveAs" type="button">▣ SAVE AS</button>
+      <button id="rackPresetShare" type="button">⤴ SHARE</button>
       <button id="rackPresetDel" type="button" title="DELETE">🗑</button>
     </div>
     <div id="rackList" class="rack-list"></div>
@@ -1050,12 +1183,12 @@ registerProcessor('fbt-nam', N);
 
   <section class="weak-panel">
     <h2>苦手ポジション TOP5</h2>
-    <ol id="weakList"></ol>
+    <div class="weak-body">
+      <div id="weakHeat" class="weak-heat" aria-hidden="true"></div>
+      <ol id="weakList"></ol>
+      <button id="resetDataBtn" type="button">学習データをリセット</button>
+    </div>
   </section>
-
-  <div class="footer-actions">
-    <button id="resetDataBtn" type="button">学習データをリセット</button>
-  </div>
   </div>
 
   <div id="tabMetronome" class="tab-panel">
@@ -1290,6 +1423,20 @@ registerProcessor('fbt-nam', N);
   langSelect.addEventListener('change', ()=> I18N.set(langSelect.value));
   // 枠の外（背景）をタップしても閉じる
   manualDialog.addEventListener('click', e=>{ if(e.target === manualDialog) manualDialog.close(); });
+  const setDlg = document.getElementById('settingsDialog'), langSel2 = document.getElementById('langSelect2');
+  langSel2.value = I18N.lang; langSel2.addEventListener('change', ()=> I18N.set(langSel2.value));
+  document.getElementById('setCloseBtn').addEventListener('click', ()=> setDlg.close());
+  setDlg.addEventListener('click', e=>{ if(e.target === setDlg) setDlg.close(); });
+  document.getElementById('setResetBtn').addEventListener('click', ()=>{ setDlg.close(); document.getElementById('resetDataBtn').click(); });
+  const navBtns = document.querySelectorAll('.tb-nav button');
+  navBtns.forEach(b=> b.addEventListener('click', ()=>{
+    const k = b.dataset.nav;
+    if(k === 'settings'){ if(setDlg.showModal) setDlg.showModal(); else setDlg.setAttribute('open',''); return; }
+    navBtns.forEach(x=> x.classList.toggle('on', x === b));
+    const target = k === 'amp' ? document.getElementById('sideRack') : document.querySelector('.app');
+    if(target) target.scrollIntoView({ behavior:'smooth', block:'start' });
+  }));
+  document.getElementById('tbTuner').addEventListener('click', ()=> document.getElementById('tunerBtn').click());
   I18N.apply();
 })();
 </script>
@@ -1879,8 +2026,8 @@ registerProcessor('fbt-nam', N);
     const g = svgEl('g', { id:'fret12FadeG-'+svgNode.id, 'pointer-events':'none' });
     const defs = svgEl('defs', {});
     const grad = svgEl('linearGradient', { id:'fret12Fade-'+svgNode.id, gradientUnits:'userSpaceOnUse', x1:x0, y1:0, x2:x0+70, y2:0 });
-    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#26262c', 'stop-opacity':0.15 }));
-    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#26262c', 'stop-opacity':0.4 }));
+    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#131b2e', 'stop-opacity':0.15 }));
+    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#131b2e', 'stop-opacity':0.4 }));
     defs.appendChild(grad);
     g.appendChild(defs);
     g.appendChild(svgEl('rect', { x:x0, y:-400, width:400, height:2400, fill:'url(#fret12Fade-'+svgNode.id+')' }));
@@ -1930,7 +2077,7 @@ registerProcessor('fbt-nam', N);
     // ---- gradient defs ----
     const defs = svgEl('defs', {});
     defs.appendChild(gradientStops(svgEl('linearGradient', { id:'woodGrad', x1:'0%', y1:'0%', x2:'100%', y2:'0%' }), [
-      [0,'#e7c785'], [22,'#d9b06a'], [48,'#ecce90'], [72,'#d3a862'], [100,'#e7c785']
+      [0,'#4a3024'], [22,'#3b251b'], [48,'#4e3527'], [72,'#38231a'], [100,'#4a3024']
     ]));
     defs.appendChild(gradientStops(svgEl('radialGradient', { id:'pegGrad', cx:'35%', cy:'32%', r:'70%' }), [
       [0,'#f6f6f6'], [55,'#b9b9bd'], [100,'#57575b']
@@ -1944,12 +2091,12 @@ registerProcessor('fbt-nam', N);
       + `L ${HEAD_TIP_X} ${bottomHeadY-CAP_R} `
       + `A ${CAP_R} ${CAP_R} 0 0 0 ${HEAD_TIP_X+CAP_R} ${bottomHeadY} `
       + `L ${NUT_X} ${neckBottom} Z`;
-    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#woodGrad)', stroke:'#7a5a30', 'stroke-width':1.5 }));
+    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#woodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
 
     // ---- neck (fretboard) - widens toward the body like a real neck ----
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
       + `L ${RIGHT_EDGE} ${bottomYAt(RIGHT_EDGE)} L ${NUT_X} ${bottomYAt(NUT_X)} Z`;
-    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#woodGrad)', stroke:'#7a5a30', 'stroke-width':1.5 }));
+    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#woodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
 
     // subtle wood grain streaks, following the taper
     for(let i=0;i<5;i++){
@@ -1959,19 +2106,19 @@ registerProcessor('fbt-nam', N);
       const midX = (NUT_X+RIGHT_EDGE)/2, midY = (startY+endY)/2 + (i%2?4:-4);
       svg.appendChild(svgEl('path', {
         d:`M ${NUT_X} ${startY} Q ${midX} ${midY} ${RIGHT_EDGE} ${endY}`,
-        stroke:'rgba(90,60,20,0.08)', 'stroke-width':1, fill:'none'
+        stroke:'rgba(255,255,255,0.05)', 'stroke-width':1, fill:'none'
       }));
     }
 
     // fret markers (plain black position dots)
     const singleFrets = [3,5,7,9];
     singleFrets.forEach(f=>{
-      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:'#161616', stroke:'#000', 'stroke-width':0.5 }));
+      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
     });
     const x12 = cellCenterX(12);
     const dot12Offset = STRING_GAP*1.35 * (halfWidthAt(x12)/nutHalf);
     [centerY-dot12Offset, centerY+dot12Offset].forEach(y=>{
-      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:'#161616', stroke:'#000', 'stroke-width':0.5 }));
+      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
     });
 
     // fret wires (metallic double-stroke), spanning the tapered width at each fret's x
@@ -1999,8 +2146,8 @@ registerProcessor('fbt-nam', N);
       const stringY = stringYAt(row, NUT_X);
       const dim = filter[s] ? 1 : 0.28;
       const thickness = 1.4 + row*0.55;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#333', 'stroke-width':thickness, opacity:dim }));
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#eee', 'stroke-width':thickness*0.4, opacity:0.6*dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#7d8397', 'stroke-width':thickness, opacity:dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#f4f6fb', 'stroke-width':thickness*0.45, opacity:0.8*dim }));
       svg.appendChild(svgEl('line', { x1:pegX, y1:edgeY, x2:pegX, y2:btnY, stroke:'#8a8a8e', 'stroke-width':3, opacity:dim }));
       svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#pegGrad)', stroke:'#3a3a3e', 'stroke-width':1, opacity:dim }));
     }
@@ -2011,8 +2158,8 @@ registerProcessor('fbt-nam', N);
       const y1 = stringYAt(row, NUT_X), y2 = stringYAt(row, RIGHT_EDGE);
       const thickness = 1.4 + row*0.55;
       const dim = filter[s] ? 1 : 0.28;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#333', 'stroke-width':thickness, 'stroke-linecap':'round', opacity:dim }));
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#eee', 'stroke-width':thickness*0.4, 'stroke-linecap':'round', opacity:0.6*dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#7d8397', 'stroke-width':thickness, 'stroke-linecap':'round', opacity:dim }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#f4f6fb', 'stroke-width':thickness*0.45, 'stroke-linecap':'round', opacity:0.8*dim }));
     }
 
     // fret number labels, following each fret's own board edge
@@ -2509,6 +2656,24 @@ registerProcessor('fbt-nam', N);
       })
       .slice(0,5);
 
+    const heat = document.getElementById('weakHeat');
+    if(heat){
+      let h = '';
+      for(let row=0; row<n; row++){
+        const s = n-1-row;
+        for(let f=0; f<=12; f++){
+          const rec = weakData[prefix + s + '|' + f];
+          let bg = '#1a2540';
+          if(rec){
+            const rate = ((rec.wrong||0)*3 + (rec.slow||0)*1.5)/((rec.wrong||0)+(rec.correct||0)+1);
+            bg = rate > 0.05 ? `rgba(255,${Math.round(150-90*Math.min(1,rate))},90,${0.45+0.5*Math.min(1,rate)})` : 'rgba(61,220,132,.55)';
+          }
+          h += `<i style="background:${bg}"></i>`;
+        }
+      }
+      heat.style.gridTemplateColumns = 'repeat(13,1fr)';
+      heat.innerHTML = h;
+    }
     weakListEl.innerHTML = '';
     if(entries.length===0){
       const li = document.createElement('li');
@@ -3119,15 +3284,12 @@ registerProcessor('fbt-nam', N);
 
   // ---- UI ----
   function knobSvg(){
-    let ticks = '';
-    for(let i=0;i<=10;i++){
-      const a = (-135 + 27*i) * Math.PI/180;
-      ticks += `<line x1="${50+40*Math.sin(a)}" y1="${50-40*Math.cos(a)}" x2="${50+45*Math.sin(a)}" y2="${50-45*Math.cos(a)}" stroke="#8a8168" stroke-width="2"/>`;
-    }
-    return `<svg viewBox="0 0 100 100" class="knob-svg">${ticks}
-      <circle cx="50" cy="50" r="33" fill="#0d0d0d"/>
-      <circle cx="50" cy="50" r="31" fill="url(#kg)" stroke="#555" stroke-width="1"/>
-      <g class="knob-rot" style="transform-origin:50px 50px"><line x1="50" y1="50" x2="50" y2="24" stroke="#f3e7b8" stroke-width="5" stroke-linecap="round"/></g>
+    return `<svg viewBox="0 0 100 100" class="knob-svg">
+      <circle cx="50" cy="50" r="40" fill="none" stroke="#243049" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 50 50)"/>
+      <circle class="knob-arc" cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 50 50)"/>
+      <circle cx="50" cy="50" r="29" fill="url(#kg)" stroke="#0a0f1c" stroke-width="2"/>
+      <circle cx="50" cy="50" r="27" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <g class="knob-rot" style="transform-origin:50px 50px"><line x1="50" y1="30" x2="50" y2="40" stroke="#f1f5ff" stroke-width="4" stroke-linecap="round"/></g>
     </svg>`;
   }
   function instById(id){ return rack.find(i=> i.id === id); }
@@ -3136,6 +3298,7 @@ registerProcessor('fbt-nam', N);
     inst.p[key] = val;
     const k = inst.ui.knobs[key];
     k.rot.style.transform = `rotate(${-135 + 270*val}deg)`;
+    const arc = k.el.querySelector('.knob-arc'); if(arc) arc.setAttribute('stroke-dasharray', (75*val).toFixed(2) + ' 100');
     k.val.textContent = Math.round(val*100)/10;
     k.el.setAttribute('aria-valuenow', Math.round(val*100));
     if(fromUser){
@@ -3162,12 +3325,12 @@ registerProcessor('fbt-nam', N);
       el.dataset.id = inst.id; el.dataset.mod = inst.type;
       el.style.setProperty('--mc', def.color);
       const title = inst.type === 'amp' ? '<div class="amp-brand">FRETBOARD <span>TUBE 50</span></div>' : `<span class="mod-title">${def.title}</span>`;
-      el.innerHTML = `<div class="mod-head"><span class="mod-grip" data-grip title="DRAG" aria-label="Drag to reorder">⠿</span>${title}<div class="mod-opts">${optsHtml(inst)}
+      el.innerHTML = `<div class="mod-head"><span class="mod-grip" data-grip title="DRAG" aria-label="Drag to reorder">⠿</span>${title}${inst.type==='nam'?'<span class="mod-sub">(Neural Amp Modeler)</span>':''}<div class="mod-opts">${optsHtml(inst)}
           <button type="button" class="mv" data-act="up" aria-label="Move up"${idx===0?' disabled':''}>▲</button>
           <button type="button" class="mv" data-act="down" aria-label="Move down"${idx===rack.length-1?' disabled':''}>▼</button>
           <button type="button" class="mod-pw${inst.on?' on':''}" data-act="pw" aria-label="On/off"></button>
           <button type="button" class="mod-del" data-act="del" aria-label="Delete" title="DELETE">✕</button></div></div>
-        ${inst.type === 'nam' ? `<div class="nam-row"><select class="nam-sel"></select><button type="button" class="nam-load" data-act="load">${t('📂 NAMを読み込む')}</button><button type="button" class="nam-rm" data-act="rm" title="DELETE">🗑</button><input type="file" class="nam-file" accept=".nam,.json" hidden></div><div class="nam-info"></div>` : ''}
+        ${inst.type === 'nam' ? `<div class="nam-row"><select class="nam-sel"></select><button type="button" class="nam-load" data-act="load">📂 NAM LOAD</button><button type="button" class="nam-rm" data-act="rm" title="DELETE">🗑</button><input type="file" class="nam-file" accept=".nam,.json" hidden></div><div class="nam-info"></div>` : ''}
         <div class="amp-knobs" style="--cols:${def.cols}"></div>`;
       rackListEl.appendChild(el);
       inst.ui = { el, knobs:{}, sel: el.querySelector('.nam-sel'), info: el.querySelector('.nam-info') };
@@ -3293,7 +3456,7 @@ registerProcessor('fbt-nam', N);
     renderRack(); rackSave();
     inst.ui.el.scrollIntoView({ block:'nearest', behavior:'smooth' });
   });
-  ampPanel.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".6" stop-color="#2c2c2c"/><stop offset="1" stop-color="#151515"/></radialGradient></defs></svg>');
+  ampPanel.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx="35%" cy="30%" r="85%"><stop offset="0" stop-color="#4a5573"/><stop offset=".55" stop-color="#232c44"/><stop offset="1" stop-color="#0f1526"/></radialGradient></defs></svg>');
   ampGVol.value = Math.round(gvol*100);
   ampGVol.addEventListener('input', ()=>{ gvol = +ampGVol.value/100; volApply(); rackSave(); });
   renderRack();
@@ -3328,15 +3491,27 @@ registerProcessor('fbt-nam', N);
     if(v === 'b:default'){ const d = defaultRack(); rackApply(d.map(i=>({type:i.type,on:i.on,p:i.p,x:i.x})), 0.7); return; }
     const x = rackPresets[+v.slice(2)]; if(x) rackApply(JSON.parse(JSON.stringify(x.list)), x.gvol);
   });
-  document.getElementById('rackPresetSave').addEventListener('click', ()=>{
+  function presetSave(asNew){
     const cur = presetSel.value.startsWith('u:') ? rackPresets[+presetSel.value.slice(2)] : null;
-    const name = (prompt(t('プリセット名を入力してください'), cur ? cur.name : '') || '').trim();
+    let name;
+    if(cur && !asNew) name = cur.name;
+    else name = (prompt(t('プリセット名を入力してください'), cur ? cur.name : '') || '').trim();
     if(!name) return;
     const i = rackPresets.findIndex(x=> x.name === name);
-    if(i >= 0 && !confirm(t('プリセット「{n}」を上書きしますか？', { n:name }))) return;
+    if(i >= 0 && (asNew || !cur) && !confirm(t('プリセット「{n}」を上書きしますか？', { n:name }))) return;
     const snap = snapshotRack(); snap.name = name;
     if(i >= 0) rackPresets[i] = snap; else rackPresets.push(snap);
     presetsSave(); presetsRender('u:' + (i >= 0 ? i : rackPresets.length-1));
+  }
+  document.getElementById('rackPresetSave').addEventListener('click', ()=> presetSave(false));
+  document.getElementById('rackPresetSaveAs').addEventListener('click', ()=> presetSave(true));
+  const shareBtn = document.getElementById('rackPresetShare');
+  shareBtn.addEventListener('click', async ()=>{
+    const snap = snapshotRack(); snap.list.forEach(r=>{ if(r.x) delete r.x.modelId; });
+    const url = location.origin + location.pathname + '#rig=' + btoa(unescape(encodeURIComponent(JSON.stringify(snap))));
+    let ok = false;
+    try{ await navigator.clipboard.writeText(url); ok = true; }catch(e){ prompt('URL', url); }
+    if(ok){ const o = shareBtn.textContent; shareBtn.textContent = '✔ COPIED'; setTimeout(()=>{ shareBtn.textContent = o; }, 1500); }
   });
   document.getElementById('rackPresetDel').addEventListener('click', ()=>{
     const v = presetSel.value; if(!v.startsWith('u:')) return;
@@ -3345,12 +3520,28 @@ registerProcessor('fbt-nam', N);
     rackPresets.splice(i, 1); presetsSave(); presetsRender('');
   });
   presetsRender('');
+  (function(){ // 共有URL（#rig=...）から構成を読み込む
+    const m = /^#rig=(.+)$/.exec(location.hash); if(!m) return;
+    try{
+      const snap = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+      history.replaceState(null, '', location.pathname + location.search);
+      if(snap && Array.isArray(snap.list) && confirm(t('共有されたラック構成を読み込みますか？'))) rackApply(snap.list, snap.gvol);
+    }catch(e){}
+  })();
 
   function ampUpdateUI(){
     ampBtn.classList.toggle('active', amp.on);
     ampFoldBtn.classList.toggle('hidden', !amp.on);
     gvolWrap.classList.toggle('hidden', !amp.on);
     ampPanel.classList.toggle('inactive', !amp.on);
+    const st = document.getElementById('tbStatus');
+    if(st){
+      if(amp.on && mic.ctx){
+        const sr = mic.ctx.sampleRate, bl = mic.ctx.baseLatency;
+        st.textContent = 'CONNECTED // ' + (sr/1000) + 'kHz' + (bl ? ' / ' + Math.round(bl*sr) + 'smp' : '');
+      }else st.textContent = 'OFFLINE';
+      st.classList.toggle('on', amp.on);
+    }
   }
   // 電源: オンでラックが動作（パネルを開く）。オフで全体が無音
   async function setAmp(on){
@@ -3372,7 +3563,7 @@ registerProcessor('fbt-nam', N);
   const sideRack = document.getElementById('sideRack');
   const rackSlot = document.getElementById('rackSlot');
   function placeRack(){
-    if(PC_MQ.matches) document.body.prepend(sideRack); else rackSlot.appendChild(sideRack);
+    if(PC_MQ.matches) document.getElementById('topbar').after(sideRack); else rackSlot.appendChild(sideRack);
   }
   PC_MQ.addEventListener('change', placeRack);
   placeRack();
@@ -3386,6 +3577,20 @@ registerProcessor('fbt-nam', N);
   const tunerNeedle = document.getElementById('tunerNeedle');
   const tunerInfo = document.getElementById('tunerInfo');
   const tunerStrings = document.getElementById('tunerStrings');
+  const tbTunerNote = document.getElementById('tbTunerNote'), tbTunerDot = document.getElementById('tbTunerDot');
+  (function(){ // 半円メーターの目盛り
+    let h = '';
+    for(let c=-50;c<=50;c+=5){
+      const a = c*1.2*Math.PI/180, big = c%25===0, r1 = big?86:90, r2 = 100;
+      const col = Math.abs(c) >= 40 ? '#ff6b6b' : (c===0 ? '#ffffff' : '#5b6b8c');
+      h += `<line x1="${150+r1*Math.sin(a)}" y1="${128-r1*Math.cos(a)}" x2="${150+r2*Math.sin(a)}" y2="${128-r2*Math.cos(a)}" stroke="${col}" stroke-width="${big?2.5:1.6}" stroke-linecap="round"/>`;
+    }
+    document.getElementById('tunerTicks').innerHTML = h;
+  })();
+  function tunerGauge(c, ok){
+    tunerNeedle.style.transform = `rotate(${c*1.2}deg)`;
+    tunerNeedle.setAttribute('class', 'tuner-needle' + (ok ? ' ok' : ''));
+  }
   function tunerStringTargets(){
     const strings = getCurrentTuning();
     return strings.map((_, s)=>{
@@ -3400,7 +3605,7 @@ registerProcessor('fbt-nam', N);
   function tunerIdle(){
     tunerNote.className = 'tuner-note idle';
     tunerLetter.textContent = '–'; tunerSolfege.textContent = ''; tunerOct.textContent = '';
-    tunerNeedle.style.left = '50%'; tunerNeedle.className = 'tuner-needle';
+    tunerGauge(0, false); tbTunerNote.textContent = '–';
     tunerInfo.textContent = ''; tunerRenderStrings(-1);
   }
   function tunerTick(){
@@ -3430,10 +3635,9 @@ registerProcessor('fbt-nam', N);
     tunerNote.className = 'tuner-note' + (ok ? ' ok' : '');
     tunerLetter.textContent = name; tunerOct.textContent = oct;
     tunerSolfege.textContent = IS_JA ? SOLFEGE[name] : '';
-    tunerNeedle.style.left = (50 + c) + '%';
-    tunerNeedle.className = 'tuner-needle' + (ok ? ' ok' : '');
+    tunerGauge(c, ok); tbTunerNote.textContent = name + ' (440Hz)';
     const sign = tuner.cents > 0 ? '+' : '';
-    tunerInfo.textContent = `${r.freq.toFixed(1)} Hz   ${sign}${Math.round(tuner.cents)} ¢   ${ok ? '✔' : (tuner.cents < 0 ? '♭ ↑' : '♯ ↓')}`;
+    tunerInfo.innerHTML = `<span>${r.freq.toFixed(1)} Hz</span><span>${sign}${Math.round(tuner.cents)} cents</span>`;
     tunerRenderStrings(bi);
   }
   async function setTuner(on){
@@ -3447,7 +3651,8 @@ registerProcessor('fbt-nam', N);
       clearInterval(tuner.timer); tuner.timer = null;
       micRelease();
     }
-    tunerBtn.classList.toggle('active', tuner.on);
+    tunerBtn.classList.toggle('active', tuner.on); tbTunerDot.classList.toggle('on', tuner.on);
+    if(!tuner.on) tbTunerNote.textContent = '–';
   }
   tunerBtn.addEventListener('click', ()=> setTuner(!tuner.on));
   function micRelease(){ if(!state.micMode && !amp.on && !tuner.on) stopMic(); }
@@ -4085,8 +4290,8 @@ registerProcessor('fbt-nam', N);
     const g = svgEl('g', { id:'fret12FadeG-'+svgNode.id, 'pointer-events':'none' });
     const defs = svgEl('defs', {});
     const grad = svgEl('linearGradient', { id:'fret12Fade-'+svgNode.id, gradientUnits:'userSpaceOnUse', x1:x0, y1:0, x2:x0+70, y2:0 });
-    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#26262c', 'stop-opacity':0.15 }));
-    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#26262c', 'stop-opacity':0.4 }));
+    grad.appendChild(svgEl('stop', { offset:'0%', 'stop-color':'#131b2e', 'stop-opacity':0.15 }));
+    grad.appendChild(svgEl('stop', { offset:'100%', 'stop-color':'#131b2e', 'stop-opacity':0.4 }));
     defs.appendChild(grad);
     g.appendChild(defs);
     g.appendChild(svgEl('rect', { x:x0, y:-400, width:400, height:2400, fill:'url(#fret12Fade-'+svgNode.id+')' }));
@@ -4135,7 +4340,7 @@ registerProcessor('fbt-nam', N);
 
     const defs = svgEl('defs', {});
     defs.appendChild(gradientStops(svgEl('linearGradient', { id:'chordWoodGrad', x1:'0%', y1:'0%', x2:'100%', y2:'0%' }), [
-      [0,'#e7c785'], [22,'#d9b06a'], [48,'#ecce90'], [72,'#d3a862'], [100,'#e7c785']
+      [0,'#4a3024'], [22,'#3b251b'], [48,'#4e3527'], [72,'#38231a'], [100,'#4a3024']
     ]));
     defs.appendChild(gradientStops(svgEl('radialGradient', { id:'chordPegGrad', cx:'35%', cy:'32%', r:'70%' }), [
       [0,'#f6f6f6'], [55,'#b9b9bd'], [100,'#57575b']
@@ -4148,11 +4353,11 @@ registerProcessor('fbt-nam', N);
       + `L ${HEAD_TIP_X} ${bottomHeadY-CAP_R} `
       + `A ${CAP_R} ${CAP_R} 0 0 0 ${HEAD_TIP_X+CAP_R} ${bottomHeadY} `
       + `L ${NUT_X} ${neckBottom} Z`;
-    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#chordWoodGrad)', stroke:'#7a5a30', 'stroke-width':1.5 }));
+    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#chordWoodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
 
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
       + `L ${RIGHT_EDGE} ${bottomYAt(RIGHT_EDGE)} L ${NUT_X} ${bottomYAt(NUT_X)} Z`;
-    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#chordWoodGrad)', stroke:'#7a5a30', 'stroke-width':1.5 }));
+    svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#chordWoodGrad)', stroke:'#22140d', 'stroke-width':1.5 }));
 
     for(let i=0;i<5;i++){
       const frac = (i+0.5)/5;
@@ -4161,18 +4366,18 @@ registerProcessor('fbt-nam', N);
       const midX = (NUT_X+RIGHT_EDGE)/2, midY = (startY+endY)/2 + (i%2?4:-4);
       svg.appendChild(svgEl('path', {
         d:`M ${NUT_X} ${startY} Q ${midX} ${midY} ${RIGHT_EDGE} ${endY}`,
-        stroke:'rgba(90,60,20,0.08)', 'stroke-width':1, fill:'none'
+        stroke:'rgba(255,255,255,0.05)', 'stroke-width':1, fill:'none'
       }));
     }
 
     const singleFrets = [3,5,7,9];
     singleFrets.forEach(f=>{
-      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:'#161616', stroke:'#000', 'stroke-width':0.5 }));
+      svg.appendChild(svgEl('circle', { cx:cellCenterX(f), cy:centerY, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
     });
     const x12 = cellCenterX(12);
     const dot12Offset = STRING_GAP*1.35 * (halfWidthAt(x12)/nutHalf);
     [centerY-dot12Offset, centerY+dot12Offset].forEach(y=>{
-      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:'#161616', stroke:'#000', 'stroke-width':0.5 }));
+      svg.appendChild(svgEl('circle', { cx:x12, cy:y, r:7, fill:'#9aa3b8', 'fill-opacity':0.55 }));
     });
 
     for(let f=1; f<=12; f++){
@@ -4194,7 +4399,7 @@ registerProcessor('fbt-nam', N);
       const btnY = edgeY - PEG_POST_LEN;
       const stringY = stringYAt(row, NUT_X);
       const thickness = 1.4 + row*0.55;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#333', 'stroke-width':thickness }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#7d8397', 'stroke-width':thickness }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#eee', 'stroke-width':thickness*0.4, opacity:0.6 }));
       svg.appendChild(svgEl('line', { x1:pegX, y1:edgeY, x2:pegX, y2:btnY, stroke:'#8a8a8e', 'stroke-width':3 }));
       svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#chordPegGrad)', stroke:'#3a3a3e', 'stroke-width':1 }));
@@ -4203,7 +4408,7 @@ registerProcessor('fbt-nam', N);
     for(let row=0; row<n; row++){
       const y1 = stringYAt(row, NUT_X), y2 = stringYAt(row, RIGHT_EDGE);
       const thickness = 1.4 + row*0.55;
-      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#333', 'stroke-width':thickness, 'stroke-linecap':'round' }));
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#7d8397', 'stroke-width':thickness, 'stroke-linecap':'round' }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#eee', 'stroke-width':thickness*0.4, 'stroke-linecap':'round', opacity:0.6 }));
     }
 
