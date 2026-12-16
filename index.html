@@ -3756,7 +3756,7 @@ registerProcessor('fbt-nam', N);
     if(st){
       if(amp.on && mic.ctx){
         const sr = mic.ctx.sampleRate, bl = mic.ctx.baseLatency;
-        st.textContent = 'CONNECTED // ' + (sr/1000) + 'kHz' + (bl ? ' / ' + Math.round(bl*sr) + 'smp' : '');
+        st.textContent = 'CONNECTED // ' + (sr/1000) + 'kHz' + (bl ? ' / ' + Math.round(bl*sr) + 'samples (' + (bl*1000).toFixed(2) + 'ms)' : '');
       }else st.textContent = 'OFFLINE';
       st.classList.toggle('on', amp.on);
     }
