@@ -12,10 +12,24 @@ window.BOARD = (function(){
   var KEY='fbt_board', cur='rose';
   try{ cur = localStorage.getItem(KEY)==='maple' ? 'maple' : 'rose'; }catch(e){}
   var P = {
-    rose:{ wood:['#4a3024','#3b251b','#4e3527','#38231a','#4a3024'], edge:'#22140d', grain:'rgba(255,255,255,0.05)', dot:'#9aa3b8', dotOp:0.55, dotStroke:null, str:'#7d8397', hi:'#f4f6fb', hiOp:0.8 },
+    rose:{ wood:['#4a3024','#3b251b','#4e3527','#38231a','#4a3024'], edge:'#22140d', grain:'rgba(255,255,255,0.05)', dot:'#c3c9d8', dotOp:0.8, dotStroke:null, str:'#7d8397', hi:'#f4f6fb', hiOp:0.8 },
     maple:{ wood:['#e7c785','#d9b06a','#ecce90','#d3a862','#e7c785'], edge:'#7a5a30', grain:'rgba(90,60,20,0.08)', dot:'#161616', dotOp:1, dotStroke:'#000', str:'#333', hi:'#eee', hiOp:0.6 }
   };
-  return { get:function(){ return cur; }, pal:function(){ return P[cur]; },
+  function decorate(svg, id, d){
+    if(cur !== 'rose') return;
+    svg.insertAdjacentHTML('beforeend',
+      '<defs>'
+      + '<filter id="gd'+id+'" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.2" numOctaves="3" seed="11" result="n"/>'
+      + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.03  0 0 0 0 0.012  0 0 0 0 0.006  2.4 0 0 0 -0.95" result="d"/><feComposite in="d" in2="SourceAlpha" operator="in"/></filter>'
+      + '<filter id="gl'+id+'" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.003 0.5" numOctaves="2" seed="29" result="n"/>'
+      + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.78  0 0 0 0 0.5  0 0 0 0 0.32  1.6 0 0 0 -0.78" result="l"/><feComposite in="l" in2="SourceAlpha" operator="in"/></filter>'
+      + '<linearGradient id="gs'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>'
+      + '</defs>'
+      + '<path d="'+d+'" fill="#000" filter="url(#gd'+id+')" opacity=".75" pointer-events="none"/>'
+      + '<path d="'+d+'" fill="#000" filter="url(#gl'+id+')" opacity=".35" pointer-events="none"/>'
+      + '<path d="'+d+'" fill="url(#gs'+id+')" pointer-events="none"/>');
+  }
+  return { decorate:decorate, get:function(){ return cur; }, pal:function(){ return P[cur]; },
     set:function(v){ cur = v==='maple' ? 'maple' : 'rose'; try{ localStorage.setItem(KEY,cur); }catch(e){} window.dispatchEvent(new Event('fbt-board')); } };
 })();
 // ---- 多言語対応 (i18n) ----
@@ -2162,6 +2176,7 @@ registerProcessor('fbt-nam', N);
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
       + `L ${RIGHT_EDGE} ${bottomYAt(RIGHT_EDGE)} L ${NUT_X} ${bottomYAt(NUT_X)} Z`;
     svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#woodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
+    BOARD.decorate(svg, 'f', neckPath);
 
     // subtle wood grain streaks, following the taper
     for(let i=0;i<5;i++){
@@ -2189,14 +2204,15 @@ registerProcessor('fbt-nam', N);
     // fret wires (metallic double-stroke), spanning the tapered width at each fret's x
     for(let f=1; f<=12; f++){
       const x = fretWireX(f);
+      svg.appendChild(svgEl('line', { x1:x+3, y1:topYAt(x)-2, x2:x+3, y2:bottomYAt(x)+2, stroke:'rgba(0,0,0,.4)', 'stroke-width':3 }));
       svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#dfe3ea', 'stroke-width':3.4 }));
       svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#ffffff', 'stroke-width':1.2, opacity:0.95 }));
     }
 
     // nut
     svg.appendChild(svgEl('rect', {
-      x:NUT_X-4, y:neckTop-2, width:8, height:(neckBottom-neckTop)+4, rx:2,
-      fill:'#f2ede0', stroke:'#c3bb9f', 'stroke-width':1
+      x:NUT_X-6, y:neckTop-3, width:12, height:(neckBottom-neckTop)+6, rx:2,
+      fill:'#eee5cc', stroke:'#b9ae8c', 'stroke-width':1
     }));
 
     const filter = getStringFilter();
@@ -2223,6 +2239,7 @@ registerProcessor('fbt-nam', N);
       const y1 = stringYAt(row, NUT_X), y2 = stringYAt(row, RIGHT_EDGE);
       const thickness = 1.4 + row*0.55;
       const dim = filter[s] ? 1 : 0.28;
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:y1+thickness+1.5, x2:RIGHT_EDGE, y2:y2+thickness+1.5, stroke:'rgba(0,0,0,.35)', 'stroke-width':thickness, 'stroke-linecap':'round' }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:BOARD.pal().str, 'stroke-width':thickness, 'stroke-linecap':'round', opacity:dim }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:BOARD.pal().hi, 'stroke-width':thickness*0.45, 'stroke-linecap':'round', opacity:BOARD.pal().hiOp*dim }));
     }
@@ -4439,6 +4456,7 @@ registerProcessor('fbt-nam', N);
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
       + `L ${RIGHT_EDGE} ${bottomYAt(RIGHT_EDGE)} L ${NUT_X} ${bottomYAt(NUT_X)} Z`;
     svg.appendChild(svgEl('path', { d:neckPath, fill:'url(#chordWoodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
+    BOARD.decorate(svg, 'c', neckPath);
 
     for(let i=0;i<5;i++){
       const frac = (i+0.5)/5;
@@ -4463,13 +4481,14 @@ registerProcessor('fbt-nam', N);
 
     for(let f=1; f<=12; f++){
       const x = fretWireX(f);
+      svg.appendChild(svgEl('line', { x1:x+3, y1:topYAt(x)-2, x2:x+3, y2:bottomYAt(x)+2, stroke:'rgba(0,0,0,.4)', 'stroke-width':3 }));
       svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#dfe3ea', 'stroke-width':3.4 }));
       svg.appendChild(svgEl('line', { x1:x, y1:topYAt(x)-2, x2:x, y2:bottomYAt(x)+2, stroke:'#ffffff', 'stroke-width':1.2, opacity:0.95 }));
     }
 
     svg.appendChild(svgEl('rect', {
-      x:NUT_X-4, y:neckTop-2, width:8, height:(neckBottom-neckTop)+4, rx:2,
-      fill:'#f2ede0', stroke:'#c3bb9f', 'stroke-width':1
+      x:NUT_X-6, y:neckTop-3, width:12, height:(neckBottom-neckTop)+6, rx:2,
+      fill:'#eee5cc', stroke:'#b9ae8c', 'stroke-width':1
     }));
 
     for(let row=0; row<n && !narrow; row++){
@@ -4489,6 +4508,7 @@ registerProcessor('fbt-nam', N);
     for(let row=0; row<n; row++){
       const y1 = stringYAt(row, NUT_X), y2 = stringYAt(row, RIGHT_EDGE);
       const thickness = 1.4 + row*0.55;
+      svg.appendChild(svgEl('line', { x1:NUT_X, y1:y1+thickness+1.5, x2:RIGHT_EDGE, y2:y2+thickness+1.5, stroke:'rgba(0,0,0,.35)', 'stroke-width':thickness, 'stroke-linecap':'round' }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:BOARD.pal().str, 'stroke-width':thickness, 'stroke-linecap':'round' }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1, x2:RIGHT_EDGE, y2, stroke:'#eee', 'stroke-width':thickness*0.4, 'stroke-linecap':'round', opacity:0.6 }));
     }
