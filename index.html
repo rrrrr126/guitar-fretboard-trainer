@@ -617,7 +617,7 @@ function namFastTanh(x){
 }
 function namFastSig(x){ return 0.5 + 0.5*namFastTanh(0.5*x); }
 function namAct(a){
-  let name = (a && typeof a === 'object') ? a.name : a;
+  const name = (a && typeof a === 'object') ? (a.type || a.name) : a;
   const slope = (a && typeof a === 'object' && a.negative_slope != null) ? a.negative_slope : 0.01;
   switch(name){
     case 'ReLU': return x => x > 0 ? x : 0;
@@ -625,131 +625,68 @@ function namAct(a){
     case 'Sigmoid': return x => 1/(1+Math.exp(-x));
     case 'SiLU': return x => x/(1+Math.exp(-x));
     case 'Hardtanh': return x => x < -1 ? -1 : (x > 1 ? 1 : x);
-    default: return namFastTanh;
+    case 'Softsign': return x => x/(1+Math.abs(x));
+    case 'Tanh': case 'Fasttanh': case undefined: case null: return namFastTanh;
+    default: throw new Error('unsupported feature: activation ' + name);
   }
 }
-function namBuildWaveNet(cfg, weights){
-  let p = 0;
-  const take = n => { const r = weights.subarray(p, p+n); if(r.length < n) throw new Error('weights too short'); p += n; return r; };
-  const arrs = [];
-  for(const L of cfg.layers){
-    const C = L.channels, G = !!L.gated, K = L.kernel_size, inS = L.input_size, cond = L.condition_size, H = L.head_size;
-    const zc = G ? 2*C : C;
-    const A = { C, G, K, inS, cond, H, zc, act: namAct(L.activation), layers: [] };
-    A.rech = Float32Array.from(take(C*inS));
-    for(const d of L.dilations){
-      const Ly = { d };
-      const raw = take(zc*C*K);
-      Ly.Wc = new Float32Array(K*zc*C);               // [k][o][i]
-      let q = 0;
-      for(let o=0;o<zc;o++) for(let i=0;i<C;i++) for(let k=0;k<K;k++) Ly.Wc[(k*zc+o)*C+i] = raw[q++];
-      Ly.bc = Float32Array.from(take(zc));
-      Ly.Wm = Float32Array.from(take(zc*cond));
-      Ly.W1 = Float32Array.from(take(C*C));
-      Ly.b1 = Float32Array.from(take(C));
-      Ly.len = (K-1)*d + 1;
-      Ly.hist = new Float32Array(Ly.len*C);
-      Ly.pos = 0;
-      A.layers.push(Ly);
-    }
-    A.Wh = Float32Array.from(take(H*C));
-    A.bh = L.head_bias ? Float32Array.from(take(H)) : new Float32Array(H);
-    A.x = new Float32Array(C); A.xn = new Float32Array(C); A.z = new Float32Array(zc); A.a = new Float32Array(C);
-    A.headIn = new Float32Array(C); A.headOut = new Float32Array(H);
-    arrs.push(A);
-  }
-  const headScale = (p < weights.length) ? take(1)[0] : 1;
-  if(p !== weights.length) throw new Error('weight count mismatch: used ' + p + ' of ' + weights.length);
-  const gatedSig = namFastSig;
-  const cond = new Float32Array(1);
-  return function sample(inp){
-    let prevOut = null, prevX = null;
-    for(let ai=0; ai<arrs.length; ai++){
-      const A = arrs[ai], C = A.C, K = A.K, zc = A.zc, x = A.x, z = A.z, a = A.a, xn = A.xn;
-      // rechannel
-      if(ai === 0){ for(let c=0;c<C;c++) x[c] = A.rech[c*A.inS]*inp; }
-      else { for(let c=0;c<C;c++){ let s=0; for(let j=0;j<A.inS;j++) s += A.rech[c*A.inS+j]*prevX[j]; x[c]=s; } }
-      // head input
-      if(ai === 0) A.headIn.fill(0); else A.headIn.set(prevOut);
-      const hin = A.headIn;
-      for(let li=0; li<A.layers.length; li++){
-        const Ly = A.layers[li], hist = Ly.hist, len = Ly.len;
-        // push x into history
-        let pos = Ly.pos; hist.set(x, pos*C);
-        // conv
-        for(let o=0;o<zc;o++) z[o] = Ly.bc[o] + Ly.Wm[o*A.cond]*inp;
-        for(let k=0;k<K;k++){
-          let idx = pos - (K-1-k)*Ly.d; if(idx < 0) idx += len;
-          const hb = idx*C, wb = k*zc*C;
-          for(let o=0;o<zc;o++){
-            let s = 0; const wo = wb + o*C;
-            for(let i=0;i<C;i++) s += Ly.Wc[wo+i]*hist[hb+i];
-            z[o] += s;
-          }
-        }
-        Ly.pos = pos+1 === len ? 0 : pos+1;
-        // activation
-        if(A.G){ for(let c=0;c<C;c++) a[c] = A.act(z[c]) * gatedSig(z[C+c]); }
-        else { for(let c=0;c<C;c++) a[c] = A.act(z[c]); }
-        for(let c=0;c<C;c++) hin[c] += a[c];
-        // 1x1 + residual
-        for(let o=0;o<C;o++){
-          let s = Ly.b1[o]; const wo = o*C;
-          for(let i=0;i<C;i++) s += Ly.W1[wo+i]*a[i];
-          xn[o] = x[o] + s;
-        }
-        x.set(xn);
-      }
-      // head rechannel
-      for(let h=0;h<A.H;h++){
-        let s = A.bh[h]; const wo = h*C;
-        for(let i=0;i<C;i++) s += A.Wh[wo+i]*hin[i];
-        A.headOut[h] = s;
-      }
-      prevOut = A.headOut; prevX = x;
-    }
-    return headScale * prevOut[0];
-  };
-}
-
-function namBuildWaveNetWasm(cfg, weights, wmod){
+function namBuildWaveNet(cfg, weights, wmod){
   const pad4 = n => (n+3) & ~3;
+  const pick = (v, i) => Array.isArray(v) ? v[i] : v;
   function layout(alloc){
     let p = 0;
     const take = n => { const r = weights.subarray(p, p+n); if(r.length < n) throw new Error('weights too short'); p += n; return r; };
     const arrs = [];
     for(const L of cfg.layers){
-      const C = L.channels, G = !!L.gated, K = L.kernel_size, inS = L.input_size, cond = L.condition_size, H = L.head_size;
-      const zc = G ? 2*C : C, Cp = pad4(C), inSp = pad4(inS);
-      const A = { C, G, K, inS, cond, H, zc, Cp, inSp, act: namAct(L.activation), layers: [] };
+      const C = L.channels, B = L.bottleneck || C, inS = L.input_size, cond = L.condition_size, nl = L.dilations.length;
+      const Cp = pad4(C), Bp = pad4(B), inSp = pad4(inS);
+      const unsup = (o, what)=>{ if(o && o.active) throw new Error('unsupported feature: ' + what); };
+      ['head1x1','conv_pre_film','conv_post_film','input_mixin_pre_film','input_mixin_post_film','activation_pre_film','activation_post_film','layer1x1_post_film','head1x1_post_film'].forEach(k=> unsup(L[k], k));
+      if((L.groups_input||1) !== 1 || (L.groups_input_mixin||1) !== 1) throw new Error('unsupported feature: groups');
+      const has1x1 = L.layer1x1 ? !!L.layer1x1.active : true;
+      if(!has1x1 && B !== C) throw new Error('unsupported feature: layer1x1 off with bottleneck');
+      const A = { C, B, Cp, Bp, inS, inSp, cond, layers: [] };
       const rr = take(C*inS);
       A.rechJS = Float32Array.from(rr);
       A.rech = alloc(C*inSp);
-      for(let c=0;c<C;c++) for(let j=0;j<inS;j++) A.rech[c*inSp+j] = rr[c*inS+j];
+      for(let c=0;c<C;c++) for(let j=0;j<inS;j++) A.rech.v[c*inSp+j] = rr[c*inS+j];
       A.tmp = alloc(C);
-      for(const d of L.dilations){
-        const Ly = { d };
+      for(let li=0; li<nl; li++){
+        const K = L.kernel_sizes ? L.kernel_sizes[li] : L.kernel_size, d = L.dilations[li];
+        const gm = L.gating_mode ? pick(L.gating_mode, li) : (L.gated ? 'gated' : 'none');
+        if(gm !== 'none' && gm !== 'gated') throw new Error('unsupported feature: gating ' + gm);
+        const gated = gm === 'gated', zc = gated ? 2*B : B;
+        const Ly = { K, d, gated, zc, has1x1, act: namAct(pick(L.activation, li)), act2: namAct((L.secondary_activation && pick(L.secondary_activation, li)) || 'Sigmoid') };
         const raw = take(zc*C*K);
         Ly.Wc = alloc(K*zc*Cp);
         let q = 0;
-        for(let o=0;o<zc;o++) for(let i=0;i<C;i++) for(let k=0;k<K;k++) Ly.Wc[(k*zc+o)*Cp+i] = raw[q++];
-        Ly.bc = alloc(zc); Ly.bc.set(take(zc));
+        for(let o=0;o<zc;o++) for(let i=0;i<C;i++) for(let k=0;k<K;k++) Ly.Wc.v[(k*zc+o)*Cp+i] = raw[q++];
+        Ly.bc = alloc(zc); Ly.bc.v.set(take(zc));
         Ly.Wm = Float32Array.from(take(zc*cond));
-        const w1 = take(C*C);
-        Ly.W1 = alloc(C*Cp);
-        for(let o=0;o<C;o++) for(let i=0;i<C;i++) Ly.W1[o*Cp+i] = w1[o*C+i];
-        Ly.b1 = Float32Array.from(take(C));
+        if(has1x1){
+          const w1 = take(C*B);
+          Ly.W1 = alloc(C*Bp);
+          for(let o=0;o<C;o++) for(let i=0;i<B;i++) Ly.W1.v[o*Bp+i] = w1[o*B+i];
+          Ly.b1 = Float32Array.from(take(C));
+        }
         Ly.len = (K-1)*d + 1;
         Ly.hist = alloc(Ly.len*Cp);
         Ly.pos = 0;
         A.layers.push(Ly);
       }
-      const wh = take(H*C);
-      A.Wh = alloc(H*Cp);
-      for(let h=0;h<H;h++) for(let i=0;i<C;i++) A.Wh[h*Cp+i] = wh[h*C+i];
-      A.bh = L.head_bias ? Float32Array.from(take(H)) : new Float32Array(H);
-      A.x = alloc(Cp); A.xn = alloc(Cp); A.z = alloc(zc); A.a = alloc(Cp);
-      A.headIn = alloc(Cp); A.headOut = alloc(H);
+      // ヘッド: 新形式は Conv1D(head: {out_channels, kernel_size, bias})、旧形式は 1x1 (head_size, head_bias)
+      const hobj = (L.head && typeof L.head === 'object') ? L.head : null;
+      A.Hout = hobj ? hobj.out_channels : L.head_size;
+      A.Kh = hobj ? hobj.kernel_size : 1;
+      const hbias = hobj ? hobj.bias !== false : !!L.head_bias;
+      const wh = take(A.Hout*B*A.Kh);
+      A.Wh = alloc(A.Kh*A.Hout*Bp);
+      let q = 0;
+      for(let h=0;h<A.Hout;h++) for(let i=0;i<B;i++) for(let k=0;k<A.Kh;k++) A.Wh.v[(k*A.Hout+h)*Bp+i] = wh[q++];
+      A.bh = hbias ? Float32Array.from(take(A.Hout)) : new Float32Array(A.Hout);
+      A.hhist = alloc(A.Kh*Bp); A.hpos = 0;
+      A.x = alloc(Cp); A.xn = alloc(Cp); A.z = alloc(2*B); A.a = alloc(Bp);
+      A.headIn = alloc(Bp); A.headOut = alloc(A.Hout);
       arrs.push(A);
     }
     const headScale = (p < weights.length) ? take(1)[0] : 1;
@@ -757,45 +694,58 @@ function namBuildWaveNetWasm(cfg, weights, wmod){
     return { arrs, headScale };
   }
   let total = 0;
-  layout(n => { total += pad4(n); return new Float32Array(n); });
-  const pages = Math.ceil((total*4 + 64) / 65536) + 1;
-  const mem = new WebAssembly.Memory({ initial: pages });
-  const inst = new WebAssembly.Instance(wmod, { env: { mem } });
-  const mv = inst.exports.mv;
+  layout(n => { total += pad4(n); return { off:0, v:new Float32Array(n) }; });
+  let heap, mv;
+  if(wmod){
+    const pages = Math.ceil((total*4 + 64) / 65536) + 1;
+    const mem = new WebAssembly.Memory({ initial: pages });
+    const inst = new WebAssembly.Instance(wmod, { env: { mem } });
+    const mw = inst.exports.mv; heap = new Float32Array(mem.buffer);
+    mv = (w, x, y, rows, cv)=> mw(w*4, x*4, y*4, rows, cv);
+  }else{
+    heap = new Float32Array(total + 16);
+    mv = (w, x, y, rows, cv)=>{ const n = cv*4; for(let r=0;r<rows;r++){ let s = 0; for(let j=0;j<n;j++) s += heap[w+j]*heap[x+j]; w += n; heap[y+r] += s; } };
+  }
   let cursor = 0;
-  const { arrs, headScale } = layout(n => { const v = new Float32Array(mem.buffer, cursor*4, n); cursor += pad4(n); return v; });
-  const sig = namFastSig;
+  const { arrs, headScale } = layout(n => { const off = cursor; cursor += pad4(n); return { off, v: heap.subarray(off, off+n) }; });
   return function sample(inp){
     let prevOut = null, prevX = null;
     for(let ai=0; ai<arrs.length; ai++){
-      const A = arrs[ai], C = A.C, K = A.K, zc = A.zc, Cp = A.Cp, cv = Cp>>2;
-      const x = A.x, xn = A.xn, z = A.z, a = A.a, hin = A.headIn;
+      const A = arrs[ai], C = A.C, B = A.B, Cp = A.Cp, Bp = A.Bp;
+      const x = A.x.v, xn = A.xn.v, z = A.z.v, a = A.a.v, hin = A.headIn.v;
+      const xnO = A.xn.off, aO = A.a.off, zO = A.z.off;
       if(ai === 0){ for(let c=0;c<C;c++) x[c] = A.rechJS[c*A.inS]*inp; }
-      else { A.tmp.fill(0); mv(A.rech.byteOffset, prevX.byteOffset, A.tmp.byteOffset, C, A.inSp>>2); for(let c=0;c<C;c++) x[c] = A.tmp[c]; }
-      if(ai === 0) hin.fill(0); else { hin.fill(0); hin.set(prevOut); }
-      const aP = a.byteOffset, zP = z.byteOffset, xnP = xn.byteOffset, hinP = hin.byteOffset;
+      else { const t = A.tmp.v; t.fill(0); mv(A.rech.off, prevX.off, A.tmp.off, C, A.inSp>>2); for(let c=0;c<C;c++) x[c] = t[c]; }
+      hin.fill(0); if(ai > 0) hin.set(prevOut);
       for(let li=0; li<A.layers.length; li++){
-        const Ly = A.layers[li], hist = Ly.hist, len = Ly.len, pos = Ly.pos, hbase = hist.byteOffset;
+        const Ly = A.layers[li], hist = Ly.hist.v, len = Ly.len, pos = Ly.pos, zc = Ly.zc, K = Ly.K;
         hist.set(x, pos*Cp);
-        z.set(Ly.bc);
+        z.set(Ly.bc.v);
         for(let o=0;o<zc;o++) z[o] += Ly.Wm[o*A.cond]*inp;
-        const wbase = Ly.Wc.byteOffset, wstep = zc*Cp*4;
+        const wbase = Ly.Wc.off, wstep = zc*Cp, hbase = Ly.hist.off;
         for(let k=0;k<K;k++){
           let idx = pos - (K-1-k)*Ly.d; if(idx < 0) idx += len;
-          mv(wbase + k*wstep, hbase + idx*Cp*4, zP, zc, cv);
+          mv(wbase + k*wstep, hbase + idx*Cp, zO, zc, Cp>>2);
         }
         Ly.pos = pos+1 === len ? 0 : pos+1;
-        if(A.G){ for(let c=0;c<C;c++) a[c] = A.act(z[c]) * sig(z[C+c]); }
-        else { for(let c=0;c<C;c++) a[c] = A.act(z[c]); }
-        for(let c=0;c<C;c++) hin[c] += a[c];
-        for(let o=0;o<C;o++) xn[o] = Ly.b1[o];
-        mv(Ly.W1.byteOffset, aP, xnP, C, cv);
-        for(let o=0;o<C;o++) x[o] += xn[o];
+        if(Ly.gated){ for(let c=0;c<B;c++) a[c] = Ly.act(z[c]) * Ly.act2(z[B+c]); }
+        else { for(let c=0;c<B;c++) a[c] = Ly.act(z[c]); }
+        for(let c=0;c<B;c++) hin[c] += a[c];
+        if(Ly.has1x1){
+          for(let o=0;o<C;o++) xn[o] = Ly.b1[o];
+          mv(Ly.W1.off, aO, xnO, C, Bp>>2);
+          for(let o=0;o<C;o++) x[o] += xn[o];
+        }else{ for(let o=0;o<C;o++) x[o] += a[o]; }
       }
-      const ho = A.headOut;
+      const hh = A.hhist.v, Kh = A.Kh, ho = A.headOut.v;
+      hh.set(hin, A.hpos*Bp);
       ho.set(A.bh);
-      mv(A.Wh.byteOffset, hinP, ho.byteOffset, A.H, cv);
-      prevOut = ho; prevX = x;
+      for(let k=0;k<Kh;k++){
+        let idx = A.hpos - (Kh-1-k); if(idx < 0) idx += Kh;
+        mv(A.Wh.off + k*A.Hout*Bp, A.hhist.off + idx*Bp, A.headOut.off, A.Hout, Bp>>2);
+      }
+      A.hpos = A.hpos+1 === Kh ? 0 : A.hpos+1;
+      prevOut = ho; prevX = A.x;
     }
     return headScale * prevOut[0];
   };
@@ -832,10 +782,7 @@ function namBuildLSTM(cfg, weights){
 }
 function namBuildOne(model, wmod){
   const w = Float32Array.from(model.weights);
-  if(model.architecture === 'WaveNet'){
-    if(wmod){ try{ return namBuildWaveNetWasm(model.config, w, wmod); }catch(e){ if(String(e.message).indexOf('weight') >= 0) throw e; } }
-    return namBuildWaveNet(model.config, w);
-  }
+  if(model.architecture === 'WaveNet') return namBuildWaveNet(model.config, w, wmod);
   if(model.architecture === 'LSTM') return namBuildLSTM(model.config, w);
   throw new Error('unsupported architecture: ' + model.architecture);
 }
