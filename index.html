@@ -15,7 +15,7 @@ window.BOARD = (function(){
     rose:{ wood:['#4a3024','#3b251b','#4e3527','#38231a','#4a3024'], edge:'#22140d', grain:'rgba(255,255,255,0.05)', dot:'#c3c9d8', dotOp:0.8, dotStroke:null, str:'#7d8397', hi:'#f4f6fb', hiOp:0.8 },
     maple:{ wood:['#e7c785','#d9b06a','#ecce90','#d3a862','#e7c785'], edge:'#7a5a30', grain:'rgba(90,60,20,0.08)', dot:'#161616', dotOp:1, dotStroke:'#000', str:'#333', hi:'#eee', hiOp:0.6 }
   };
-  function decorate(svg, id, d){
+  function decorate(svg, id, d, head){
     if(cur !== 'rose') return;
     svg.insertAdjacentHTML('beforeend',
       '<defs>'
@@ -27,7 +27,8 @@ window.BOARD = (function(){
       + '</defs>'
       + '<path d="'+d+'" fill="#000" filter="url(#gd'+id+')" opacity=".75" pointer-events="none"/>'
       + '<path d="'+d+'" fill="#000" filter="url(#gl'+id+')" opacity=".35" pointer-events="none"/>'
-      + '<path d="'+d+'" fill="url(#gs'+id+')" pointer-events="none"/>');
+      + '<path d="'+d+'" fill="url(#gs'+id+')" pointer-events="none"/>'
+      + (head ? '<path d="'+d+'" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.2" transform="translate(1.2 1.2)" pointer-events="none"/><path d="'+d+'" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3" pointer-events="none" opacity=".5"/>' : ''));
   }
   return { decorate:decorate, get:function(){ return cur; }, pal:function(){ return P[cur]; },
     set:function(v){ cur = v==='maple' ? 'maple' : 'rose'; try{ localStorage.setItem(KEY,cur); }catch(e){} window.dispatchEvent(new Event('fbt-board')); } };
@@ -2068,7 +2069,7 @@ registerProcessor('fbt-nam', N);
 
   // ---------- rendering: fretboard ----------
   const NUT_X = 150, FRET_W = 62, TOP_MARGIN = 80, STRING_GAP = 34, RIGHT_PAD = 24;
-  const OPEN_X = NUT_X - 26, HEAD_TIP_X = 16, HEAD_FLARE = 26, PEG_POST_LEN = 20, PEG_R = 6;
+  const OPEN_X = NUT_X - 26, HEAD_TIP_X = 16, HEAD_FLARE = 26, PEG_POST_LEN = 20, PEG_R = 7;
 
   // Real fret spacing follows the 12th-root-of-2 rule, so frets get narrower toward the body.
   const SCALE_LEN = 12*FRET_W*2;
@@ -2170,7 +2171,7 @@ registerProcessor('fbt-nam', N);
       + `L ${HEAD_TIP_X} ${bottomHeadY-CAP_R} `
       + `A ${CAP_R} ${CAP_R} 0 0 0 ${HEAD_TIP_X+CAP_R} ${bottomHeadY} `
       + `L ${NUT_X} ${neckBottom} Z`;
-    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#woodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
+    if(!narrow){ svg.appendChild(svgEl('path', { d:headPath, fill:'url(#woodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 })); BOARD.decorate(svg, 'fh', headPath, true); }
 
     // ---- neck (fretboard) - widens toward the body like a real neck ----
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
@@ -2230,7 +2231,11 @@ registerProcessor('fbt-nam', N);
       svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:BOARD.pal().str, 'stroke-width':thickness, opacity:dim }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:BOARD.pal().hi, 'stroke-width':thickness*0.45, opacity:BOARD.pal().hiOp*dim }));
       svg.appendChild(svgEl('line', { x1:pegX, y1:edgeY, x2:pegX, y2:btnY, stroke:'#8a8a8e', 'stroke-width':3, opacity:dim }));
-      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#pegGrad)', stroke:'#3a3a3e', 'stroke-width':1, opacity:dim }));
+      svg.appendChild(svgEl('circle', { cx:pegX+1.5, cy:btnY+2.5, r:PEG_R+2, fill:'rgba(0,0,0,.5)', opacity:dim }));
+      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R+1.5, fill:'#2a2d36', stroke:'#0c0e14', 'stroke-width':1, opacity:dim }));
+      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#pegGrad)', stroke:'#8d93a3', 'stroke-width':.8, opacity:dim }));
+      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:2, fill:'#4b5060', opacity:dim }));
+      svg.appendChild(svgEl('circle', { cx:pegX-1.6, cy:btnY-2, r:1.6, fill:'#fff', opacity:0.8*dim }));
     }
 
     // strings on the neck (row 0 = top = highest pitch = last index in strings[]) - splay outward toward the body
@@ -4357,7 +4362,7 @@ registerProcessor('fbt-nam', N);
 
   // ---------- rendering (fixed 6-string guitar fretboard, same visual style as the note tool) ----------
   const NUT_X = 150, FRET_W = 62, TOP_MARGIN = 80, STRING_GAP = 34, RIGHT_PAD = 24;
-  const OPEN_X = NUT_X - 26, HEAD_TIP_X = 16, HEAD_FLARE = 26, PEG_POST_LEN = 20, PEG_R = 6;
+  const OPEN_X = NUT_X - 26, HEAD_TIP_X = 16, HEAD_FLARE = 26, PEG_POST_LEN = 20, PEG_R = 7;
   const SCALE_LEN = 12*FRET_W*2;
   const BODY_WIDEN = 1.2;
 
@@ -4451,7 +4456,7 @@ registerProcessor('fbt-nam', N);
       + `L ${HEAD_TIP_X} ${bottomHeadY-CAP_R} `
       + `A ${CAP_R} ${CAP_R} 0 0 0 ${HEAD_TIP_X+CAP_R} ${bottomHeadY} `
       + `L ${NUT_X} ${neckBottom} Z`;
-    if(!narrow) svg.appendChild(svgEl('path', { d:headPath, fill:'url(#chordWoodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 }));
+    if(!narrow){ svg.appendChild(svgEl('path', { d:headPath, fill:'url(#chordWoodGrad)', stroke:BOARD.pal().edge, 'stroke-width':1.5 })); BOARD.decorate(svg, 'ch', headPath, true); }
 
     const neckPath = `M ${NUT_X} ${topYAt(NUT_X)} L ${RIGHT_EDGE} ${topYAt(RIGHT_EDGE)} `
       + `L ${RIGHT_EDGE} ${bottomYAt(RIGHT_EDGE)} L ${NUT_X} ${bottomYAt(NUT_X)} Z`;
@@ -4502,7 +4507,11 @@ registerProcessor('fbt-nam', N);
       svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:BOARD.pal().str, 'stroke-width':thickness }));
       svg.appendChild(svgEl('line', { x1:NUT_X, y1:stringY, x2:pegX, y2:edgeY, stroke:'#eee', 'stroke-width':thickness*0.4, opacity:0.6 }));
       svg.appendChild(svgEl('line', { x1:pegX, y1:edgeY, x2:pegX, y2:btnY, stroke:'#8a8a8e', 'stroke-width':3 }));
-      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#chordPegGrad)', stroke:'#3a3a3e', 'stroke-width':1 }));
+      svg.appendChild(svgEl('circle', { cx:pegX+1.5, cy:btnY+2.5, r:PEG_R+2, fill:'rgba(0,0,0,.5)', opacity:1 }));
+      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R+1.5, fill:'#2a2d36', stroke:'#0c0e14', 'stroke-width':1, opacity:1 }));
+      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:PEG_R, fill:'url(#chordPegGrad)', stroke:'#8d93a3', 'stroke-width':.8 }));
+      svg.appendChild(svgEl('circle', { cx:pegX, cy:btnY, r:2, fill:'#4b5060', opacity:1 }));
+      svg.appendChild(svgEl('circle', { cx:pegX-1.6, cy:btnY-2, r:1.6, fill:'#fff', opacity:0.8 }));
     }
 
     for(let row=0; row<n; row++){
