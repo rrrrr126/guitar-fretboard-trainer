@@ -76,6 +76,12 @@
     '自動で次の問題へ':'Auto-advance',
     '秒後':'s',
     '📂 NAMを読み込む':'📂 Load NAM',
+    '— プリセット —':'— Presets —',
+    '初期構成':'Default rack',
+    '💾 保存':'💾 Save',
+    'プリセット名を入力してください':'Enter a preset name',
+    'プリセット「{n}」を上書きしますか？':'Overwrite preset "{n}"?',
+    'プリセット「{n}」を削除しますか？':'Delete preset "{n}"?',
     '— NAMを選択 —':'— Select NAM —',
     '保存済みのNAM「{n}」を削除しますか？':'Delete saved NAM "{n}"?',
     'ノイズゲート':'Noise gate',
@@ -528,6 +534,9 @@
   .nam-row button{ font-size:10px; letter-spacing:.06em; padding:4px 8px; border-radius:4px; border:1px solid #555; background:#2b2b2b; color:#ccc; cursor:pointer; }
   .nam-row button.on{ background:#e8c872; color:#1a1a1a; border-color:#e8c872; }
   .nam-row button:disabled{ opacity:.4; }
+  .rack-presets{ display:flex; gap:6px; align-items:center; }
+  .rack-presets select{ flex:1; min-width:0; font-size:12px; padding:6px 8px; background:#1d1d22; color:#e9dfc4; border:1px solid #555; border-radius:6px; }
+  .rack-presets button{ font-size:11px; padding:6px 10px; border-radius:6px; border:1px solid #555; background:#2b2b2b; color:#e9dfc4; cursor:pointer; }
   .rack-list{ display:flex; flex-direction:column; gap:6px; }
   .nam-row select{ flex:1; min-width:0; max-width:100%; font-size:12px; padding:5px 6px; background:#2b2b2b; color:#e9dfc4; border:1px solid #555; border-radius:4px; }
   .nam-info{ font-size:11px; color:#bbb; margin:0 0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -935,6 +944,11 @@ registerProcessor('fbt-nam', N);
   </section>
 
   <section id="ampPanel" class="amp-panel hidden">
+    <div class="rack-presets">
+      <select id="rackPresetSel" aria-label="Rack preset"></select>
+      <button id="rackPresetSave" type="button">💾 保存</button>
+      <button id="rackPresetDel" type="button" title="DELETE">🗑</button>
+    </div>
     <div id="rackList" class="rack-list"></div>
     <div class="rack-add">
       <button id="rackAddBtn" type="button">＋ ADD</button>
@@ -3005,13 +3019,17 @@ registerProcessor('fbt-nam', N);
     amp.rts.forEach((rt, i)=> rt.out.connect(i+1 < amp.rts.length ? amp.rts[i+1].in : amp.vol));
   }
   function volApply(){ if(amp.vol) amp.vol.gain.setTargetAtTime(Math.pow(gvol, 2)*2.0, mic.ctx.currentTime, 0.015); }
+  async function rebuildRack(){
+    amp.rts.forEach(disposeRT); amp.rts = [];
+    for(const inst of rack) amp.rts.push(await buildRT(inst));
+    rewire(); volApply();
+    rack.forEach(inst=>{ if(inst.type === 'nam' && inst.x.modelId) namUseModel(inst, inst.x.modelId, true); });
+  }
   async function ampBuild(){
     const c = mic.ctx;
     amp.vol = c.createGain(); amp.vol.connect(c.destination);
     amp.rts = [];
-    for(const inst of rack) amp.rts.push(await buildRT(inst));
-    rewire(); volApply();
-    rack.forEach(inst=>{ if(inst.type === 'nam' && inst.x.modelId) namUseModel(inst, inst.x.modelId, true); });
+    await rebuildRack();
   }
   function ampTeardown(){
     if(!amp.vol) return;
@@ -3204,6 +3222,53 @@ registerProcessor('fbt-nam', N);
   ampGVol.addEventListener('input', ()=>{ gvol = +ampGVol.value/100; volApply(); rackSave(); });
   renderRack();
   namLibInit();
+
+  // ---- ラックのプリセット（ブラウザに保存） ----
+  const presetSel = document.getElementById('rackPresetSel');
+  let rackPresets = [];
+  try{ const sv = JSON.parse(localStorage.getItem('fbt_rack_presets')||'[]'); if(Array.isArray(sv)) rackPresets = sv.filter(x=> x && x.name && Array.isArray(x.list)); }catch(e){}
+  function presetsSave(){ try{ localStorage.setItem('fbt_rack_presets', JSON.stringify(rackPresets)); }catch(e){} }
+  function snapshotRack(){ return { list: rack.map(i=>({ type:i.type, on:i.on, p:Object.assign({}, i.p), x:Object.assign({}, i.x) })), gvol }; }
+  function presetsRender(sel){
+    presetSel.innerHTML = '<option value="">' + t('— プリセット —') + '</option><option value="b:default">' + t('初期構成') + '</option>'
+      + rackPresets.map((x,i)=> '<option value="u:'+i+'">'+x.name.replace(/[<>&"]/g,'')+'</option>').join('');
+    presetSel.value = sel || '';
+  }
+  async function rackApply(list, g){
+    rack.length = 0;
+    list.forEach(r=>{
+      if(!MODS[r.type]) return;
+      const inst = newInst(r.type, r.on);
+      Object.assign(inst.p, r.p || {}); Object.assign(inst.x, r.x || {});
+      rack.push(inst);
+    });
+    if(typeof g === 'number') gvol = g;
+    ampGVol.value = Math.round(gvol*100);
+    renderRack(); rackSave();
+    if(amp.on){ await rebuildRack(); renderRack(); }
+  }
+  presetSel.addEventListener('change', ()=>{
+    const v = presetSel.value; if(!v) return;
+    if(v === 'b:default'){ const d = defaultRack(); rackApply(d.map(i=>({type:i.type,on:i.on,p:i.p,x:i.x})), 0.7); return; }
+    const x = rackPresets[+v.slice(2)]; if(x) rackApply(JSON.parse(JSON.stringify(x.list)), x.gvol);
+  });
+  document.getElementById('rackPresetSave').addEventListener('click', ()=>{
+    const cur = presetSel.value.startsWith('u:') ? rackPresets[+presetSel.value.slice(2)] : null;
+    const name = (prompt(t('プリセット名を入力してください'), cur ? cur.name : '') || '').trim();
+    if(!name) return;
+    const i = rackPresets.findIndex(x=> x.name === name);
+    if(i >= 0 && !confirm(t('プリセット「{n}」を上書きしますか？', { n:name }))) return;
+    const snap = snapshotRack(); snap.name = name;
+    if(i >= 0) rackPresets[i] = snap; else rackPresets.push(snap);
+    presetsSave(); presetsRender('u:' + (i >= 0 ? i : rackPresets.length-1));
+  });
+  document.getElementById('rackPresetDel').addEventListener('click', ()=>{
+    const v = presetSel.value; if(!v.startsWith('u:')) return;
+    const i = +v.slice(2), x = rackPresets[i]; if(!x) return;
+    if(!confirm(t('プリセット「{n}」を削除しますか？', { n:x.name }))) return;
+    rackPresets.splice(i, 1); presetsSave(); presetsRender('');
+  });
+  presetsRender('');
 
   function ampUpdateUI(){
     ampBtn.classList.toggle('active', amp.on);
