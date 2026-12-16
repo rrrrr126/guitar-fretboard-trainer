@@ -540,6 +540,11 @@
   .rack-list{ display:flex; flex-direction:column; gap:6px; }
   .nam-row select{ flex:1; min-width:0; max-width:100%; font-size:12px; padding:5px 6px; background:#2b2b2b; color:#e9dfc4; border:1px solid #555; border-radius:4px; }
   .nam-info{ font-size:11px; color:#bbb; margin:0 0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mod-grip{ cursor:grab; color:#777; font-size:16px; line-height:1; padding:2px 4px; touch-action:none; user-select:none; border-radius:4px; }
+  .mod-grip:hover{ color:var(--mc); background:rgba(255,255,255,.06); }
+  .rack-mod.dragging{ position:relative; z-index:30; opacity:.92; box-shadow:0 10px 28px rgba(0,0,0,.65); cursor:grabbing; transition:none; }
+  .rack-mod.drop-before::before, .rack-mod.drop-after::after{ content:''; position:absolute; left:0; right:0; height:3px; border-radius:2px; background:var(--accent,#4f9dff); box-shadow:0 0 8px var(--accent,#4f9dff); }
+  .rack-mod.drop-before::before{ top:-5px; } .rack-mod.drop-after::after{ bottom:-5px; }
   .mod-opts .mv{ padding:3px 6px; font-size:9px; }
   .mod-opts .mv:disabled{ opacity:.3; cursor:default; }
   .mod-opts .mod-del{ padding:3px 7px; font-size:11px; border-color:#7a3a3a; color:#e8a0a0; }
@@ -3123,7 +3128,7 @@ registerProcessor('fbt-nam', N);
       el.dataset.id = inst.id; el.dataset.mod = inst.type;
       el.style.setProperty('--mc', def.color);
       const title = inst.type === 'amp' ? '<div class="amp-brand">FRETBOARD <span>TUBE 50</span></div>' : `<span class="mod-title">${def.title}</span>`;
-      el.innerHTML = `<div class="mod-head">${title}<div class="mod-opts">${optsHtml(inst)}
+      el.innerHTML = `<div class="mod-head"><span class="mod-grip" data-grip title="DRAG" aria-label="Drag to reorder">⠿</span>${title}<div class="mod-opts">${optsHtml(inst)}
           <button type="button" class="mv" data-act="up" aria-label="Move up"${idx===0?' disabled':''}>▲</button>
           <button type="button" class="mv" data-act="down" aria-label="Move down"${idx===rack.length-1?' disabled':''}>▼</button>
           <button type="button" class="mod-pw${inst.on?' on':''}" data-act="pw" aria-label="On/off"></button>
@@ -3160,6 +3165,43 @@ registerProcessor('fbt-nam', N);
       }
     });
   }
+  // ドラッグ＆ドロップで並べ替え（マウス・タッチ両対応）
+  (function(){
+    let d = null;
+    rackListEl.addEventListener('pointerdown', e=>{
+      const g = e.target.closest('[data-grip]'); if(!g) return;
+      const el = g.closest('.rack-mod'); const inst = instById(el.dataset.id); if(!inst) return;
+      d = { el, inst, y0:e.clientY, to:null, g, id:e.pointerId };
+      g.setPointerCapture(e.pointerId); el.classList.add('dragging'); e.preventDefault();
+    });
+    rackListEl.addEventListener('pointermove', e=>{
+      if(!d || e.pointerId !== d.id) return;
+      d.el.style.transform = 'translateY(' + (e.clientY - d.y0) + 'px)';
+      const mods = [...rackListEl.querySelectorAll('.rack-mod')].filter(m=> m !== d.el);
+      mods.forEach(m=> m.classList.remove('drop-before','drop-after'));
+      let target = null, after = false;
+      for(const m of mods){ const r = m.getBoundingClientRect(); if(e.clientY < r.top + r.height/2){ target = m; break; } }
+      if(target){ target.classList.add('drop-before'); d.to = target; d.after = false; }
+      else if(mods.length){ const last = mods[mods.length-1]; last.classList.add('drop-after'); d.to = last; d.after = true; }
+      else d.to = null;
+    });
+    const finish = (e, cancel)=>{
+      if(!d || e.pointerId !== d.id) return;
+      const cur = d; d = null;
+      cur.el.classList.remove('dragging'); cur.el.style.transform = '';
+      rackListEl.querySelectorAll('.drop-before,.drop-after').forEach(m=> m.classList.remove('drop-before','drop-after'));
+      if(cancel || !cur.to) return;
+      const from = rack.indexOf(cur.inst);
+      let to = rack.indexOf(instById(cur.to.dataset.id)) + (cur.after ? 1 : 0);
+      if(from < to) to--;
+      if(from === to || from < 0) return;
+      rack.splice(to, 0, rack.splice(from, 1)[0]);
+      if(amp.rts.length){ amp.rts.splice(to, 0, amp.rts.splice(from, 1)[0]); rewire(); }
+      renderRack(); rackSave();
+    };
+    rackListEl.addEventListener('pointerup', e=> finish(e, false));
+    rackListEl.addEventListener('pointercancel', e=> finish(e, true));
+  })();
   rackListEl.addEventListener('click', async e=>{
     const el = e.target.closest('.rack-mod'); if(!el) return;
     const inst = instById(el.dataset.id); if(!inst) return;
