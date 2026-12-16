@@ -125,7 +125,7 @@ window.BOARD = (function(){
     '— NAMを選択 —':'— Select NAM —',
     '保存済みのNAM「{n}」を削除しますか？':'Delete saved NAM "{n}"?',
     'ノイズゲート':'Noise gate',
-    'ストンプ（TS / BLUES）':'Stomp (TS / BLUES)',
+    'ストンプ（OD / DIST / FUZZ）':'Stomp (OD / DIST / FUZZ)',
     'アンプ（TUBE 50）':'Amp (TUBE 50)',
     'NAMローダー':'NAM loader',
     'モジュレーション':'Modulation',
@@ -3211,6 +3211,28 @@ registerProcessor('fbt-ps', PS);
     return buf;
   }
   const tsCurve = () => shaperCurve(x=> Math.tanh(x*1.6)/Math.tanh(1.6));
+  const stompCurve = (k)=>{
+    const t = x=> Math.tanh(x);
+    switch(k){
+      case 'sd1': return shaperCurve(x=> x>0 ? t(x*1.5)/t(1.5) : t(x*2.4)/t(2.4)*0.9);            // 非対称クリップ
+      case 'jan': return shaperCurve(x=> t(x*1.2)/t(1.2));                                       // 低ゲイン・ソフト
+      case 'rat': return shaperCurve(x=> Math.max(-0.62, Math.min(0.62, x*1.4))/0.62);           // ハードクリップ
+      case 'ds1': return shaperCurve(x=> x>0 ? Math.min(1, x*2.6) : Math.max(-0.75, x*2.6)/0.75*0.75);
+      case 'm104': return shaperCurve(x=> Math.max(-0.7, Math.min(0.7, x*1.8))/0.7);
+      case 'muff': return shaperCurve(x=> t(t(x*5)*3)/t(3));                                      // 二段サチュレーション
+      case 'fuzz': return shaperCurve(x=> x>0 ? t(x*6)/t(6) : Math.max(-1, x*2.2)*0.55 - 0.0);   // 非対称ファズ
+      case 'bd': return bdCurve();
+      default: return tsCurve();
+    }
+  };
+  // split=ハイパス/ロー分割周波数, drive=最大ブースト倍率, t0/t1=トーンLPF範囲, comp=ドライブ時のレベル補正
+  const STOMP_P = {
+    ts:{split:720,drive:45,t0:600,t1:7600,comp:1.2}, bd:{split:160,drive:70,t0:1200,t1:11200,comp:1.8},
+    sd1:{split:600,drive:34,t0:700,t1:6500,comp:1.1}, jan:{split:330,drive:16,t0:1500,t1:10500,comp:.8},
+    rat:{split:90,drive:110,t0:700,t1:7000,comp:3.2}, ds1:{split:400,drive:90,t0:1200,t1:9000,comp:2.6},
+    m104:{split:180,drive:75,t0:1000,t1:8000,comp:2.4}, muff:{split:110,drive:130,t0:500,t1:5500,comp:4},
+    fuzz:{split:80,drive:90,t0:700,t1:6000,comp:3.2}
+  };
   const bdCurve = () => shaperCurve(x=> x>0 ? Math.tanh(x*2.2)/Math.tanh(2.2) : Math.tanh(x*3.2)/Math.tanh(3.2)*0.92);
 
   // ---- モジュール定義 ----
@@ -3221,7 +3243,9 @@ registerProcessor('fbt-ps', PS);
   };
   const MODS = {
     gate :{ title:'NOISE GATE', sub:'ノイズゲート', color:'#4aa3df', cols:2, knobs:[['gate','THRESH',.25],['grel','RELEASE',.5]], x:{} },
-    stomp:{ title:'STOMP', sub:'ストンプ（TS / BLUES）', color:'#7fcf6a', cols:3, knobs:[['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], x:{kind:'ts'} },
+    stomp:{ title:'STOMP', sub:'ストンプ（OD / DIST / FUZZ）', color:'#7fcf6a', cols:3, knobs:[['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], x:{kind:'ts'},
+      models:(()=>{ const k = [['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], m = {};
+        [['ts','TS OVERDRIVE'],['bd','BLUES'],['sd1','OVERDRIVE'],['jan','BOUTIQUE'],['rat','RAT'],['ds1','DISTORTION'],['m104','DIST+'],['muff','MUFF'],['fuzz','FUZZ']].forEach(([a,b])=> m[a] = {label:b, knobs:k}); return m; })() },
     amp  :{ title:'AMP', sub:'アンプ（TUBE 50）', color:'#e8c872', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch'} },
     nam  :{ title:'NAM LOADER', sub:'NAMローダー', color:'#ff7a7a', cols:2, knobs:[['ngain','INPUT',.5],['nlevel','LEVEL',.5]], x:{modelId:null} },
     mod  :{ title:'MODULATION', sub:'モジュレーション', color:'#b07be0', cols:4, knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mmix','MIX',.5]], x:{kind:'chorus'},
@@ -3355,15 +3379,15 @@ registerProcessor('fbt-ps', PS);
     rt.core = { input:inG, output:lvl }; rt.nodes = [inG,lo,hi,hiG,sum,sh,tone,lvl];
     let kind = null;
     rt.apply = ()=>{
-      const v = inst.p, ts = inst.x.kind !== 'bd';
-      if(kind !== inst.x.kind){
-        kind = inst.x.kind;
-        lo.frequency.value = hi.frequency.value = ts ? 720 : 160;
-        sh.curve = ts ? tsCurve() : bdCurve();
+      const v = inst.p, k = STOMP_P[inst.x.kind] ? inst.x.kind : 'ts', P = STOMP_P[k];
+      if(kind !== k){
+        kind = k;
+        lo.frequency.value = hi.frequency.value = P.split;
+        sh.curve = stompCurve(k);
       }
-      hiG.gain.value = ts ? 1 + v.pdrive*45 : 1 + v.pdrive*70;
-      tone.frequency.value = ts ? 600 + v.ptone*v.ptone*7000 : 1200 + v.ptone*v.ptone*10000;
-      lvl.gain.value = Math.pow(v.plevel,2)*1.6/(ts ? 1 + v.pdrive*1.2 : 1 + v.pdrive*1.8);
+      hiG.gain.value = 1 + v.pdrive*P.drive;
+      tone.frequency.value = P.t0 + v.ptone*v.ptone*(P.t1 - P.t0);
+      lvl.gain.value = Math.pow(v.plevel,2)*1.6/(1 + v.pdrive*P.comp);
     };
   };
   BUILD.amp = (c, rt, inst)=>{
@@ -3799,7 +3823,6 @@ registerProcessor('fbt-ps', PS);
     }
   }
   function optsHtml(inst){
-    if(inst.type === 'stomp') return '<button type="button" data-k="kind" data-v="ts">TS</button><button type="button" data-k="kind" data-v="bd">BLUES</button>';
     const mm = MODS[inst.type].models;
     if(mm) return '<select class="fx-model" aria-label="Effect model">' + Object.keys(mm).map(v=> `<option value="${v}">${mm[v].label}</option>`).join('') + '</select>';
     if(inst.type === 'amp') return ['clean','crunch','lead'].map(v=> `<button type="button" data-k="preset" data-v="${v}">${v.toUpperCase()}</button>`).join('');
