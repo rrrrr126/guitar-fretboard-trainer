@@ -73,7 +73,8 @@
     '🎤 実機モード':'🎤 Guitar mode',
     '🔊 アンプ':'🔊 Amp',
     '🔇 ミュート':'🔇 Mute',
-    'ゲート':'Gate',
+    '🎵 チューナー':'🎵 Tuner',
+    'チューナー中はアンプをミュートします':'The amp is muted while the tuner is open',
     'ドライブ':'Drive',
     '音量':'Volume',
     'イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）':'Headphones recommended (speakers will cause feedback)',
@@ -507,36 +508,60 @@
   .mic-status .sub{ display:block; font-size:0.8rem; color:var(--text-dim); }
   .mic-level{ height:6px; border-radius:3px; background:var(--panel-border); overflow:hidden; }
   #micLevelFill{ height:100%; width:0; background:var(--good); transition:width 0.06s linear; }
-.amp-panel{ margin:10px 0; padding:12px 14px 10px; border-radius:10px; color:#e9dfc4;
-    background:repeating-linear-gradient(90deg,#1c1c1c 0 2px,#202020 2px 4px); border:2px solid #3a3a3a;
-    box-shadow:inset 0 0 0 2px #0c0c0c, 0 3px 10px rgba(0,0,0,.45); user-select:none; -webkit-user-select:none; }
+.amp-panel{ margin:10px 0; display:flex; flex-direction:column; gap:6px; color:#e9dfc4; user-select:none; -webkit-user-select:none; }
   .amp-panel.hidden{ display:none; }
   #ampMuteBtn.hidden{ display:none; }
   #ampMuteBtn.active{ background:#c0392b; color:#fff; border-color:#c0392b; }
-  .amp-lamp.muted{ background:#3a1a14; box-shadow:none; }
-  .amp-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .gvol-wrap{ display:inline-flex; align-items:center; gap:6px; margin-left:6px; font-size:13px; }
+  .gvol-wrap.hidden{ display:none; }
+  .gvol-wrap input{ width:100px; }
+  .rack-mod{ position:relative; padding:8px 12px 8px; border-radius:6px; border:1px solid #3a3a3a; border-left:5px solid var(--mc,#888);
+    background:repeating-linear-gradient(90deg,#1c1c1c 0 2px,#202020 2px 4px); box-shadow:inset 0 0 0 1px #0c0c0c, 0 2px 6px rgba(0,0,0,.4); }
+  .rack-mod[data-mod=gate]{ --mc:#4aa3df; } .rack-mod[data-mod=stomp]{ --mc:#7fcf6a; }
+  .rack-mod[data-mod=amp]{ --mc:#e8c872; padding:10px 14px; border-width:2px; border-left-width:5px; }
+  .rack-mod[data-mod=mod]{ --mc:#b07be0; } .rack-mod[data-mod=delay]{ --mc:#f0914a; }
+  .mod-head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .mod-title{ font-weight:800; letter-spacing:.16em; font-size:12px; color:var(--mc); }
   .amp-brand{ font-weight:800; letter-spacing:.14em; font-size:14px; color:#e8c872; }
   .amp-brand span{ font-weight:500; font-size:11px; color:#bbb; letter-spacing:.2em; margin-left:4px; }
-  .amp-presets{ display:flex; gap:6px; margin-left:auto; }
-  .amp-presets button{ font-size:11px; letter-spacing:.1em; padding:4px 9px; border-radius:4px; border:1px solid #555;
+  .mod-opts{ display:flex; gap:5px; margin-left:auto; align-items:center; }
+  .mod-opts button{ font-size:10px; letter-spacing:.08em; padding:4px 8px; border-radius:4px; border:1px solid #555;
     background:#2b2b2b; color:#ccc; cursor:pointer; }
-  .amp-presets button.on{ background:#e8c872; color:#222; border-color:#e8c872; }
+  .mod-opts button.on{ background:var(--mc); color:#1a1a1a; border-color:var(--mc); }
+  .mod-pw{ width:18px; height:18px; padding:0 !important; border-radius:50% !important; background:#2b2b2b !important; border:2px solid #666 !important; position:relative; }
+  .mod-pw::after{ content:''; position:absolute; inset:3px; border-radius:50%; background:#555; }
+  .mod-pw.on{ border-color:var(--mc) !important; }
+  .mod-pw.on::after{ background:var(--mc); box-shadow:0 0 6px var(--mc); }
   .amp-lamp{ width:12px; height:12px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#ff9a7a,#d0230a 60%,#6a0f00);
     box-shadow:0 0 8px 2px rgba(255,70,30,.7); }
-  .amp-knobs{ display:grid; grid-template-columns:repeat(6,1fr); gap:4px; }
-  .knob-wrap{ display:flex; flex-direction:column; align-items:center; gap:2px; }
-  .knob{ width:100%; max-width:62px; aspect-ratio:1; touch-action:none; cursor:ns-resize; outline:none; }
+  .amp-lamp.muted{ background:#3a1a14; box-shadow:none; }
+  .amp-knobs{ display:grid; grid-template-columns:repeat(var(--cols,6),1fr); gap:2px; }
+  .knob-wrap{ display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .knob{ width:100%; max-width:56px; aspect-ratio:1; touch-action:none; cursor:ns-resize; outline:none; }
   .knob:focus-visible{ filter:drop-shadow(0 0 4px #e8c872); }
-  .knob-label{ font-size:10px; letter-spacing:.12em; color:#e8c872; font-weight:700; }
-  .knob-val{ font-size:10px; color:#999; font-variant-numeric:tabular-nums; }
-  .amp-note{ margin-top:8px; font-size:11px; opacity:.6; text-align:center; }
-  @media (max-width:420px){ .amp-knobs{ grid-template-columns:repeat(3,1fr); gap:10px 4px; } }
-.amp-stomp{ margin:2px 0 10px; padding:8px 8px 4px; border-radius:8px; background:rgba(0,0,0,.35); border:1px solid #444; }
-  .amp-stomp-head{ display:flex; align-items:center; gap:10px; }
-  .stomp-title{ font-size:11px; letter-spacing:.2em; color:#9fd18b; font-weight:700; }
-  .stomp-knobs{ grid-template-columns:repeat(4,1fr); margin-top:4px; }
-  .amp-stomp.pedal-off .stomp-knobs .knob-wrap:not(:last-child){ opacity:.35; }
-  @media (max-width:420px){ .amp-knobs.stomp-knobs{ grid-template-columns:repeat(4,1fr); } }
+  .knob-label{ font-size:9px; letter-spacing:.1em; color:var(--mc,#e8c872); font-weight:700; }
+  .knob-val{ font-size:9px; color:#999; font-variant-numeric:tabular-nums; }
+  .rack-mod.off .amp-knobs{ opacity:.35; }
+  .amp-note{ margin-top:2px; font-size:11px; opacity:.6; text-align:center; }
+  @media (max-width:420px){ .amp-knobs[data-knobs=amp]{ --cols:3 !important; gap:8px 4px; } }
+  .tuner{ margin:10px 0; padding:12px 14px; border-radius:8px; background:#101418; border:2px solid #2f3a44; color:#dfe9f2; text-align:center; }
+  .tuner.hidden{ display:none; }
+  .tuner-title{ font-size:11px; letter-spacing:.25em; color:#6fb8ff; font-weight:700; }
+  .tuner-note{ font-size:64px; font-weight:800; line-height:1.1; margin:4px 0; min-height:70px; transition:color .15s; }
+  .tuner-note .solfege{ font-size:20px; font-weight:500; margin-right:8px; opacity:.7; }
+  .tuner-note small{ font-size:20px; opacity:.6; }
+  .tuner-note.idle{ opacity:.3; }
+  .tuner-note.ok{ color:#4cd964; }
+  .tuner-meter{ position:relative; height:34px; margin:6px 4px; border-radius:6px; background:
+      linear-gradient(90deg,transparent calc(50% - 1px),#4cd964 calc(50% - 1px),#4cd964 calc(50% + 1px),transparent calc(50% + 1px)),
+      repeating-linear-gradient(90deg,#3a4652 0 1px,transparent 1px 10%); background-color:#161c22; overflow:hidden; }
+  .tuner-needle{ position:absolute; top:3px; bottom:3px; width:4px; margin-left:-2px; border-radius:2px; background:#ff6b5a; left:50%; transition:left .08s linear, background .15s; }
+  .tuner-needle.ok{ background:#4cd964; box-shadow:0 0 8px #4cd964; }
+  .tuner-info{ font-size:13px; color:#9db0c0; min-height:18px; font-variant-numeric:tabular-nums; }
+  .tuner-strings{ display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .tuner-strings span{ padding:3px 9px; border-radius:12px; border:1px solid #3a4652; font-size:12px; color:#8fa2b3; }
+  .tuner-strings span.on{ background:#6fb8ff; color:#0b1620; border-color:#6fb8ff; font-weight:700; }
+  .tuner-sub{ font-size:11px; opacity:.55; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -601,33 +626,66 @@
       <button id="micModeBtn" type="button">🎤 実機モード</button>
     </div>
     <div class="control-group">
+      <button id="tunerBtn" type="button">🎵 チューナー</button>
+    </div>
+    <div class="control-group">
       <button id="ampBtn" type="button">🔊 アンプ</button>
       <button id="ampMuteBtn" type="button" class="hidden">🔇 ミュート</button>
+      <label class="gvol-wrap hidden" id="gvolWrap">🔈 <input type="range" id="ampGVol" min="0" max="100" value="70" aria-label="Volume"></label>
     </div>
   </section>
 
+  <section id="tunerPanel" class="tuner hidden">
+    <div class="tuner-title">TUNER</div>
+    <div id="tunerNote" class="tuner-note idle"><span id="tunerSolfege" class="solfege"></span><span id="tunerLetter">–</span><small id="tunerOct"></small></div>
+    <div class="tuner-meter"><div id="tunerNeedle" class="tuner-needle"></div></div>
+    <div id="tunerInfo" class="tuner-info"></div>
+    <div id="tunerStrings" class="tuner-strings"></div>
+    <div class="tuner-sub">チューナー中はアンプをミュートします</div>
+  </section>
+
   <section id="ampPanel" class="amp-panel hidden">
-    <div class="amp-head">
-      <div class="amp-brand">FRETBOARD <span>TUBE 50</span></div>
-      <div class="amp-presets" id="ampPresets">
-        <button type="button" data-p="clean">CLEAN</button>
-        <button type="button" data-p="crunch">CRUNCH</button>
-        <button type="button" data-p="lead">LEAD</button>
-      </div>
-      <div class="amp-lamp"></div>
+    <div class="rack-mod" data-mod="gate">
+      <div class="mod-head"><span class="mod-title">NOISE GATE</span>
+        <div class="mod-opts"><button type="button" class="mod-pw" data-pw="gate" aria-label="Noise gate on/off"></button></div></div>
+      <div class="amp-knobs" data-knobs="gate" style="--cols:2"></div>
     </div>
-    <div class="amp-stomp">
-      <div class="amp-stomp-head">
-        <span class="stomp-title">STOMP</span>
-        <div class="amp-presets" id="ampPedals">
+    <div class="rack-mod" data-mod="stomp">
+      <div class="mod-head"><span class="mod-title">STOMP</span>
+        <div class="mod-opts" id="ampPedals">
           <button type="button" data-ped="off">OFF</button>
           <button type="button" data-ped="ts">TS</button>
           <button type="button" data-ped="bd">BLUES</button>
+        </div></div>
+      <div class="amp-knobs" data-knobs="stomp" style="--cols:3"></div>
+    </div>
+    <div class="rack-mod" data-mod="amp">
+      <div class="mod-head">
+        <div class="amp-brand">FRETBOARD <span>TUBE 50</span></div>
+        <div class="mod-opts" id="ampPresets">
+          <button type="button" data-p="clean">CLEAN</button>
+          <button type="button" data-p="crunch">CRUNCH</button>
+          <button type="button" data-p="lead">LEAD</button>
+          <div class="amp-lamp" style="margin-left:4px"></div>
         </div>
       </div>
-      <div class="amp-knobs stomp-knobs" id="ampPedalKnobs"></div>
+      <div class="amp-knobs" data-knobs="amp" style="--cols:6"></div>
     </div>
-    <div class="amp-knobs" id="ampKnobs"></div>
+    <div class="rack-mod" data-mod="mod">
+      <div class="mod-head"><span class="mod-title">MODULATION</span>
+        <div class="mod-opts" id="ampModTypes">
+          <button type="button" data-mt="chorus">CHORUS</button>
+          <button type="button" data-mt="flanger">FLANGER</button>
+          <button type="button" data-mt="phaser">PHASER</button>
+          <button type="button" class="mod-pw" data-pw="mod" aria-label="Modulation on/off"></button>
+        </div></div>
+      <div class="amp-knobs" data-knobs="mod" style="--cols:3"></div>
+    </div>
+    <div class="rack-mod" data-mod="delay">
+      <div class="mod-head"><span class="mod-title">DELAY</span>
+        <div class="mod-opts"><button type="button" class="mod-pw" data-pw="delay" aria-label="Delay on/off"></button></div></div>
+      <div class="amp-knobs" data-knobs="delay" style="--cols:4"></div>
+    </div>
     <div class="amp-note">イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）</div>
   </section>
 
@@ -2367,32 +2425,53 @@
     }
   }
 
-  // ---------- アンプシミュレータ ----------
+  // ---------- アンプ / エフェクトラック ----------
   const ampBtn = document.getElementById('ampBtn');
   const ampPanel = document.getElementById('ampPanel');
-  const ampKnobsEl = document.getElementById('ampKnobs');
-  const ampPresetsEl = document.getElementById('ampPresets');
-  const amp = { on:false, nodes:null, muted:false };
   const ampMuteBtn = document.getElementById('ampMuteBtn');
-  const PEDAL_KNOBS = [['pdrive','DRIVE'],['ptone','TONE'],['plevel','LEVEL'],['gate','GATE']];
-  const AMP_KNOBS = [['gain','GAIN'],['bass','BASS'],['mid','MID'],['treble','TREBLE'],['reverb','REVERB'],['master','MASTER']];
+  const ampGVol = document.getElementById('ampGVol');
+  const gvolWrap = document.getElementById('gvolWrap');
+  const tunerBtn = document.getElementById('tunerBtn');
+  const tunerPanel = document.getElementById('tunerPanel');
+  const amp = { on:false, nodes:null, muted:false };
+  const tuner = { on:false, timer:null, lastAt:0, cents:0 };
+  const KNOBS = {
+    gate :[['gate','THRESH'],['grel','RELEASE']],
+    stomp:[['pdrive','DRIVE'],['ptone','TONE'],['plevel','LEVEL']],
+    amp  :[['gain','GAIN'],['bass','BASS'],['mid','MID'],['treble','TREBLE'],['reverb','REVERB'],['master','MASTER']],
+    mod  :[['mrate','RATE'],['mdepth','DEPTH'],['mmix','MIX']],
+    delay:[['dtime','TIME'],['dfb','FEEDBACK'],['dtone','TONE'],['dmix','MIX']]
+  };
   const AMP_PRESETS = {
     clean :{gain:.15,bass:.55,mid:.5,treble:.6,reverb:.35,master:.5},
     crunch:{gain:.5, bass:.5, mid:.6,treble:.55,reverb:.25,master:.5},
     lead  :{gain:.85,bass:.45,mid:.7,treble:.5, reverb:.3, master:.45}
   };
-  let ampVals = Object.assign({pdrive:.5,ptone:.5,plevel:.5,gate:.25}, AMP_PRESETS.crunch);
-  let ampPedal = 'off';
-  let ampPreset = 'crunch';
+  let ampVals = Object.assign({
+    pdrive:.5, ptone:.5, plevel:.5, gate:.25, grel:.5,
+    mrate:.35, mdepth:.5, mmix:.5, dtime:.4, dfb:.35, dtone:.6, dmix:.3, gvol:.7
+  }, AMP_PRESETS.crunch);
+  let ampPreset = 'crunch', ampPedal = 'off', ampModType = 'chorus';
+  const pw = { gate:true, mod:false, delay:false };
   try{
     const sv = JSON.parse(localStorage.getItem('fbt_amp')||'null');
-    if(sv && sv.vals){ ampVals = Object.assign(ampVals, sv.vals); ampPreset = sv.preset || null; if(sv.pedal) ampPedal = sv.pedal; }
+    if(sv && sv.vals){
+      ampVals = Object.assign(ampVals, sv.vals); ampPreset = sv.preset || null;
+      if(sv.pedal) ampPedal = sv.pedal;
+      if(sv.modType) ampModType = sv.modType;
+      if(sv.pw) Object.assign(pw, sv.pw);
+    }
   }catch(e){}
-  function ampSave(){ try{ localStorage.setItem('fbt_amp', JSON.stringify({vals:ampVals, preset:ampPreset, pedal:ampPedal})); }catch(e){} }
+  function ampSave(){ try{ localStorage.setItem('fbt_amp', JSON.stringify({vals:ampVals, preset:ampPreset, pedal:ampPedal, modType:ampModType, pw})); }catch(e){} }
 
   function driveCurve(k){
     const n = 2048, c = new Float32Array(n);
     for(let i=0;i<n;i++){ const x = i*2/n-1; c[i] = Math.tanh(x*k + 0.12*k*x*x*(x>0?1:0)) / Math.tanh(k); }
+    return c;
+  }
+  function shaperCurve(fn){
+    const n = 2048, c = new Float32Array(n);
+    for(let i=0;i<n;i++) c[i] = fn(i*2/n-1);
     return c;
   }
   function makeImpulse(ctx){
@@ -2403,25 +2482,11 @@
     }
     return buf;
   }
-  function ampApply(){
-    const n = amp.nodes; if(!n) return;
-    const v = ampVals, g = v.gain;
-    n.pre.gain.value = 1 + g*18;
-    n.shaper.curve = driveCurve(1 + g*11);
-    n.bass.gain.value = (v.bass-.5)*20;
-    n.midF.gain.value = (v.mid-.5)*18;
-    n.treble.gain.value = (v.treble-.5)*20;
-    n.wet.gain.value = v.reverb*0.9;
-    n.dry.gain.value = 1;
-    pedalApply();
-    if(n.gate && n.gate.port){
-      const gv = v.gate;
-      n.gate.port.postMessage(gv <= 0.01 ? 0 : Math.pow(10, (-75 + gv*40)/20));
-    }
-    n.out.gain.value = amp.muted ? 0 : Math.pow(v.master, 2)*1.6 / (1 + g*1.5);
-  }
+
+  // ノイズゲート（AudioWorklet）
   const GATE_SRC = `class G extends AudioWorkletProcessor{
-    constructor(){ super(); this.thr=0; this.env=0; this.g=1; this.hold=0; this.port.onmessage=e=>{ this.thr=e.data; }; }
+    constructor(){ super(); this.thr=0; this.rel=0.0008; this.env=0; this.g=1; this.hold=0;
+      this.port.onmessage=e=>{ this.thr=e.data.thr; this.rel=e.data.rel; }; }
     process(inp, out){
       const a = inp[0][0], o = out[0][0]; if(!a||!o) return true;
       for(let i=0;i<a.length;i++){
@@ -2430,7 +2495,7 @@
         if(this.thr === 0 || this.env > this.thr){ this.hold = 3800; }
         else if(this.hold > 0){ this.hold--; }
         const t = this.hold > 0 ? 1 : 0;
-        this.g += (t - this.g) * (t > this.g ? 0.02 : 0.0008);
+        this.g += (t - this.g) * (t > this.g ? 0.02 : this.rel);
         o[i] = a[i]*this.g;
       }
       return true;
@@ -2447,37 +2512,33 @@
       return c.createGain();   // 非対応環境ではゲートなし
     }
   }
-  function shaperCurve(fn){
-    const n = 2048, c = new Float32Array(n);
-    for(let i=0;i<n;i++) c[i] = fn(i*2/n-1);
-    return c;
+
+  // ストンプ: TS系 / ブルース系
+  function clearSub(n, key, inKey){
+    try{ n[inKey].disconnect(); }catch(e){}
+    (n[key+'Nodes']||[]).forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} });
+    n[key+'Nodes'] = []; n[key] = null;
   }
-  // ペダル: TS系（中域が持ち上がるソフトクリップ）/ ブルース系（広帯域でややラフ）
   function pedalBuild(){
     const n = amp.nodes, c = mic.ctx;
-    try{ n.pedIn.disconnect(); }catch(e){}
-    (n.pedNodes||[]).forEach(x=>{ try{ x.disconnect(); }catch(e){} });
-    n.pedNodes = []; n.ped = null;
+    clearSub(n, 'ped', 'pedIn');
     if(ampPedal === 'off'){ n.pedIn.connect(n.pedOut); return; }
     const p = {}; n.ped = p;
     p.lo = c.createBiquadFilter(); p.lo.type='lowpass';
     p.hi = c.createBiquadFilter(); p.hi.type='highpass';
-    p.hiG = c.createGain();
-    p.sum = c.createGain();
+    p.hiG = c.createGain(); p.sum = c.createGain();
     p.shaper = c.createWaveShaper(); p.shaper.oversample = '4x';
     p.tone = c.createBiquadFilter(); p.tone.type='lowpass'; p.tone.Q.value = 0.6;
     p.lvl = c.createGain();
     if(ampPedal === 'ts'){
       p.lo.frequency.value = 720; p.hi.frequency.value = 720;
       p.shaper.curve = shaperCurve(x=> Math.tanh(x*1.6)/Math.tanh(1.6));
-      n.pedIn.connect(p.lo); n.pedIn.connect(p.hi);
-      p.lo.connect(p.sum); p.hi.connect(p.hiG); p.hiG.connect(p.sum);
     }else{
       p.lo.frequency.value = 160; p.hi.frequency.value = 160;
-      p.shaper.curve = shaperCurve(x=> x>0 ? Math.tanh(x*2.2)/Math.tanh(2.2) : Math.max(-1, Math.tanh(x*3.2)*1.0)/Math.tanh(3.2)*0.92);
-      n.pedIn.connect(p.lo); n.pedIn.connect(p.hi);
-      p.lo.connect(p.sum); p.hi.connect(p.hiG); p.hiG.connect(p.sum);
+      p.shaper.curve = shaperCurve(x=> x>0 ? Math.tanh(x*2.2)/Math.tanh(2.2) : Math.tanh(x*3.2)/Math.tanh(3.2)*0.92);
     }
+    n.pedIn.connect(p.lo); n.pedIn.connect(p.hi);
+    p.lo.connect(p.sum); p.hi.connect(p.hiG); p.hiG.connect(p.sum);
     p.sum.connect(p.shaper); p.shaper.connect(p.tone); p.tone.connect(p.lvl); p.lvl.connect(n.pedOut);
     n.pedNodes = [p.lo,p.hi,p.hiG,p.sum,p.shaper,p.tone,p.lvl];
     pedalApply();
@@ -2488,12 +2549,108 @@
     if(ampPedal === 'ts'){
       p.hiG.gain.value = 1 + v.pdrive*45;
       p.tone.frequency.value = 600 + v.ptone*v.ptone*7000;
-      p.lvl.gain.value = Math.pow(v.plevel,2)*1.6/ (1 + v.pdrive*1.2);
+      p.lvl.gain.value = Math.pow(v.plevel,2)*1.6/(1 + v.pdrive*1.2);
     }else{
       p.hiG.gain.value = 1 + v.pdrive*70;
       p.tone.frequency.value = 1200 + v.ptone*v.ptone*10000;
-      p.lvl.gain.value = Math.pow(v.plevel,2)*1.6/ (1 + v.pdrive*1.8);
+      p.lvl.gain.value = Math.pow(v.plevel,2)*1.6/(1 + v.pdrive*1.8);
     }
+  }
+
+  // モジュレーション: コーラス / フランジャー / フェイザー
+  function modBuild(){
+    const n = amp.nodes, c = mic.ctx;
+    clearSub(n, 'mod', 'modIn');
+    if(!pw.mod){ n.modIn.connect(n.modOut); return; }
+    const m = {}; n.mod = m;
+    m.dry = c.createGain(); m.wet = c.createGain();
+    m.lfo = c.createOscillator(); m.lfo.type = 'sine'; m.lfoG = c.createGain();
+    n.modIn.connect(m.dry); m.dry.connect(n.modOut); m.wet.connect(n.modOut);
+    const nodes = [m.dry, m.wet, m.lfo, m.lfoG];
+    m.lfo.connect(m.lfoG);
+    if(ampModType === 'phaser'){
+      m.aps = [];
+      let prev = n.modIn;
+      for(let i=0;i<4;i++){
+        const ap = c.createBiquadFilter(); ap.type = 'allpass'; ap.Q.value = 0.8; ap.frequency.value = 600;
+        m.lfoG.connect(ap.frequency); prev.connect(ap); prev = ap; m.aps.push(ap); nodes.push(ap);
+      }
+      prev.connect(m.wet);
+    }else{
+      m.dl = c.createDelay(0.05); nodes.push(m.dl);
+      m.lfoG.connect(m.dl.delayTime);
+      n.modIn.connect(m.dl); m.dl.connect(m.wet);
+      if(ampModType === 'flanger'){
+        m.fb = c.createGain(); m.fb.gain.value = 0.55; nodes.push(m.fb);
+        m.dl.connect(m.fb); m.fb.connect(m.dl);
+      }
+    }
+    n.modNodes = nodes;
+    m.lfo.start();
+    modApply();
+  }
+  function modApply(){
+    const n = amp.nodes; if(!n || !n.mod) return;
+    const m = n.mod, v = ampVals;
+    const r = v.mrate*v.mrate;
+    if(ampModType === 'chorus'){
+      m.lfo.frequency.value = 0.15 + r*4;
+      m.dl.delayTime.value = 0.022; m.lfoG.gain.value = 0.0008 + v.mdepth*0.0042;
+      m.dry.gain.value = 1 - v.mmix*0.3; m.wet.gain.value = v.mmix;
+    }else if(ampModType === 'flanger'){
+      m.lfo.frequency.value = 0.05 + r*2;
+      m.dl.delayTime.value = 0.0045; m.lfoG.gain.value = 0.0004 + v.mdepth*0.0036;
+      m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
+    }else{
+      m.lfo.frequency.value = 0.1 + r*3;
+      m.aps.forEach(ap=>{ ap.frequency.value = 600; });
+      m.lfoG.gain.value = 80 + v.mdepth*520;
+      m.dry.gain.value = 1; m.wet.gain.value = v.mmix;
+    }
+  }
+
+  // ディレイ
+  function delayBuild(){
+    const n = amp.nodes, c = mic.ctx;
+    clearSub(n, 'del', 'delIn');
+    if(!pw.delay){ n.delIn.connect(n.delOut); return; }
+    const d = {}; n.del = d;
+    d.dry = c.createGain(); d.wet = c.createGain();
+    d.dl = c.createDelay(2); d.fb = c.createGain();
+    d.tone = c.createBiquadFilter(); d.tone.type = 'lowpass'; d.tone.Q.value = 0.5;
+    n.delIn.connect(d.dry); d.dry.connect(n.delOut);
+    n.delIn.connect(d.dl); d.dl.connect(d.wet); d.wet.connect(n.delOut);
+    d.dl.connect(d.tone); d.tone.connect(d.fb); d.fb.connect(d.dl);
+    n.delNodes = [d.dry,d.wet,d.dl,d.fb,d.tone];
+    delayApply(true);
+  }
+  function delayApply(first){
+    const n = amp.nodes; if(!n || !n.del) return;
+    const d = n.del, v = ampVals, now = mic.ctx.currentTime;
+    const time = 0.06*Math.pow(16, v.dtime);
+    if(first) d.dl.delayTime.value = time; else d.dl.delayTime.setTargetAtTime(time, now, 0.05);
+    d.fb.gain.value = v.dfb*0.85;
+    d.tone.frequency.value = 1200 + v.dtone*v.dtone*8000;
+    d.wet.gain.value = v.dmix; d.dry.gain.value = 1;
+  }
+
+  function ampApply(){
+    const n = amp.nodes; if(!n) return;
+    const v = ampVals, g = v.gain;
+    n.pre.gain.value = 1 + g*18;
+    n.shaper.curve = driveCurve(1 + g*11);
+    n.bass.gain.value = (v.bass-.5)*20;
+    n.midF.gain.value = (v.mid-.5)*18;
+    n.treble.gain.value = (v.treble-.5)*20;
+    n.wet.gain.value = v.reverb*0.9;
+    n.dry.gain.value = 1;
+    pedalApply(); modApply(); delayApply();
+    if(n.gate && n.gate.port){
+      n.gate.port.postMessage({ thr:(!pw.gate || v.gate <= 0.01) ? 0 : Math.pow(10, (-75 + v.gate*40)/20), rel:0.003*Math.pow(0.05, v.grel) });
+    }
+    n.out.gain.value = Math.pow(v.master, 2)*1.6 / (1 + g*1.5);
+    const vol = (amp.muted || tuner.on) ? 0 : Math.pow(v.gvol, 2)*2.0;
+    n.vol.gain.setTargetAtTime(vol, mic.ctx.currentTime, 0.015);
   }
   async function ampBuild(){
     const c = mic.ctx, n = {};
@@ -2509,14 +2666,22 @@
     n.dry = c.createGain(); n.wet = c.createGain();
     n.conv = c.createConvolver(); n.conv.buffer = makeImpulse(c);
     n.out = c.createGain();
-    mic.src.connect(n.gate); n.gate.connect(n.pedIn); n.pedOut.connect(n.hp); n.hp.connect(n.pre); n.pre.connect(n.shaper); n.shaper.connect(n.bass);
+    n.modIn = c.createGain(); n.modOut = c.createGain();
+    n.delIn = c.createGain(); n.delOut = c.createGain();
+    n.vol = c.createGain();
+    mic.src.connect(n.gate); n.gate.connect(n.pedIn); n.pedOut.connect(n.hp); n.hp.connect(n.pre);
+    n.pre.connect(n.shaper); n.shaper.connect(n.bass);
     n.bass.connect(n.midF); n.midF.connect(n.treble); n.treble.connect(n.cab);
     n.cab.connect(n.dry); n.cab.connect(n.conv); n.conv.connect(n.wet);
-    n.dry.connect(n.out); n.wet.connect(n.out); n.out.connect(c.destination);
-    amp.nodes = n; pedalBuild(); ampApply();
+    n.dry.connect(n.out); n.wet.connect(n.out);
+    n.out.connect(n.modIn); n.modOut.connect(n.delIn); n.delOut.connect(n.vol); n.vol.connect(c.destination);
+    amp.nodes = n; pedalBuild(); modBuild(); delayBuild(); ampApply();
   }
   function ampTeardown(){
-    if(amp.nodes){ try{ mic.src.disconnect(amp.nodes.gate); amp.nodes.out.disconnect(); }catch(e){} amp.nodes = null; }
+    const n = amp.nodes; if(!n) return;
+    try{ mic.src.disconnect(n.gate); n.vol.disconnect(); }catch(e){}
+    ['ped','mod','del'].forEach(k=> (n[k+'Nodes']||[]).forEach(x=>{ try{ if(x.stop) x.stop(); }catch(e){} }));
+    amp.nodes = null;
   }
 
   // ノブUI（縦ドラッグ / ホイール / 矢印キー）
@@ -2538,59 +2703,78 @@
     ampVals[key] = val;
     const k = knobEls[key];
     k.rot.style.transform = `rotate(${-135 + 270*val}deg)`;
-    k.val.textContent = Math.round(val*10*10)/10;
+    k.val.textContent = Math.round(val*100)/10;
     k.el.setAttribute('aria-valuenow', Math.round(val*100));
     if(fromUser){ if(key in AMP_PRESETS.clean){ ampPreset = null; ampMarkPreset(); } ampApply(); ampSave(); }
   }
   function ampMarkPreset(){
-    ampPresetsEl.querySelectorAll('button').forEach(b=> b.classList.toggle('on', b.dataset.p === ampPreset));
+    document.querySelectorAll('#ampPresets button[data-p]').forEach(b=> b.classList.toggle('on', b.dataset.p === ampPreset));
+  }
+  function ampMarkModules(){
+    document.querySelectorAll('#ampPedals button').forEach(b=> b.classList.toggle('on', b.dataset.ped === ampPedal));
+    document.querySelectorAll('#ampModTypes button[data-mt]').forEach(b=> b.classList.toggle('on', b.dataset.mt === ampModType));
+    document.querySelector('[data-mod=stomp]').classList.toggle('off', ampPedal === 'off');
+    ['gate','mod','delay'].forEach(k=>{
+      document.querySelector(`[data-mod=${k}]`).classList.toggle('off', !pw[k]);
+      document.querySelector(`.mod-pw[data-pw=${k}]`).classList.toggle('on', pw[k]);
+    });
   }
   function ampBuildUI(){
-    ampKnobsEl.innerHTML = '';
-    document.getElementById('ampPanel').insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".6" stop-color="#2c2c2c"/><stop offset="1" stop-color="#151515"/></radialGradient></defs></svg>');
-    const build = (container, list)=> list.forEach(([key,label])=>{
-      const wrap = document.createElement('div'); wrap.className = 'knob-wrap';
-      wrap.innerHTML = `<div class="knob" tabindex="0" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">${knobSvg()}</div><div class="knob-label">${label}</div><div class="knob-val"></div>`;
-      container.appendChild(wrap);
-      const el = wrap.querySelector('.knob');
-      knobEls[key] = { el, rot: wrap.querySelector('.knob-rot'), val: wrap.querySelector('.knob-val') };
-      let startY = 0, startV = 0, drag = false;
-      el.addEventListener('pointerdown', e=>{ drag = true; startY = e.clientY; startV = ampVals[key]; el.setPointerCapture(e.pointerId); e.preventDefault(); });
-      el.addEventListener('pointermove', e=>{ if(drag) knobSet(key, startV + (startY - e.clientY)/140, true); });
-      const end = ()=>{ drag = false; };
-      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-      el.addEventListener('wheel', e=>{ e.preventDefault(); knobSet(key, ampVals[key] + (e.deltaY<0?0.04:-0.04), true); }, {passive:false});
-      el.addEventListener('keydown', e=>{
-        const d = (e.key==='ArrowUp'||e.key==='ArrowRight') ? 0.05 : (e.key==='ArrowDown'||e.key==='ArrowLeft') ? -0.05 : 0;
-        if(d){ e.preventDefault(); knobSet(key, ampVals[key]+d, true); }
+    ampPanel.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".6" stop-color="#2c2c2c"/><stop offset="1" stop-color="#151515"/></radialGradient></defs></svg>');
+    document.querySelectorAll('[data-knobs]').forEach(container=>{
+      KNOBS[container.dataset.knobs].forEach(([key,label])=>{
+        const wrap = document.createElement('div'); wrap.className = 'knob-wrap';
+        wrap.innerHTML = `<div class="knob" tabindex="0" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">${knobSvg()}</div><div class="knob-label">${label}</div><div class="knob-val"></div>`;
+        container.appendChild(wrap);
+        const el = wrap.querySelector('.knob');
+        knobEls[key] = { el, rot: wrap.querySelector('.knob-rot'), val: wrap.querySelector('.knob-val') };
+        let startY = 0, startV = 0, drag = false;
+        el.addEventListener('pointerdown', e=>{ drag = true; startY = e.clientY; startV = ampVals[key]; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+        el.addEventListener('pointermove', e=>{ if(drag) knobSet(key, startV + (startY - e.clientY)/140, true); });
+        const end = ()=>{ drag = false; };
+        el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+        el.addEventListener('wheel', e=>{ e.preventDefault(); knobSet(key, ampVals[key] + (e.deltaY<0?0.04:-0.04), true); }, {passive:false});
+        el.addEventListener('keydown', e=>{
+          const d = (e.key==='ArrowUp'||e.key==='ArrowRight') ? 0.05 : (e.key==='ArrowDown'||e.key==='ArrowLeft') ? -0.05 : 0;
+          if(d){ e.preventDefault(); knobSet(key, ampVals[key]+d, true); }
+        });
+        knobSet(key, ampVals[key], false);
       });
-      knobSet(key, ampVals[key], false);
     });
-    build(ampKnobsEl, AMP_KNOBS);
-    build(document.getElementById('ampPedalKnobs'), PEDAL_KNOBS);
-    ampMarkPreset(); pedalMark();
-  }
-  function pedalMark(){
-    document.querySelectorAll('#ampPedals button').forEach(b=> b.classList.toggle('on', b.dataset.ped === ampPedal));
-    document.querySelector('.amp-stomp').classList.toggle('pedal-off', ampPedal === 'off');
+    ampMarkPreset(); ampMarkModules();
+    ampGVol.value = Math.round(ampVals.gvol*100);
   }
   document.getElementById('ampPedals').addEventListener('click', e=>{
     const b = e.target.closest('button[data-ped]'); if(!b) return;
-    ampPedal = b.dataset.ped; pedalMark();
+    ampPedal = b.dataset.ped; ampMarkModules();
     if(amp.nodes){ pedalBuild(); ampApply(); }
     ampSave();
   });
-  ampPresetsEl.addEventListener('click', e=>{
+  document.getElementById('ampModTypes').addEventListener('click', e=>{
+    const b = e.target.closest('button[data-mt]'); if(!b) return;
+    ampModType = b.dataset.mt; pw.mod = true; ampMarkModules();
+    if(amp.nodes){ modBuild(); ampApply(); }
+    ampSave();
+  });
+  ampPanel.addEventListener('click', e=>{
+    const b = e.target.closest('.mod-pw'); if(!b) return;
+    const k = b.dataset.pw; pw[k] = !pw[k]; ampMarkModules();
+    if(amp.nodes){ if(k==='mod') modBuild(); if(k==='delay') delayBuild(); ampApply(); }
+    ampSave();
+  });
+  document.getElementById('ampPresets').addEventListener('click', e=>{
     const b = e.target.closest('button[data-p]'); if(!b) return;
     ampPreset = b.dataset.p;
     Object.keys(AMP_PRESETS[ampPreset]).forEach(k=> knobSet(k, AMP_PRESETS[ampPreset][k], false));
     ampMarkPreset(); ampApply(); ampSave();
   });
+  ampGVol.addEventListener('input', ()=>{ ampVals.gvol = +ampGVol.value/100; ampApply(); ampSave(); });
   ampBuildUI();
 
   function ampUpdateUI(){
     ampBtn.classList.toggle('active', amp.on);
     ampMuteBtn.classList.toggle('hidden', !amp.on);
+    gvolWrap.classList.toggle('hidden', !amp.on);
     ampMuteBtn.classList.toggle('active', amp.muted);
     ampPanel.querySelector('.amp-lamp').classList.toggle('muted', amp.muted);
   }
@@ -2609,6 +2793,81 @@
     if(!amp.on) setAmp(true);
     else ampPanel.classList.toggle('hidden');
   });
+
+  // ---------- チューナー ----------
+  const tunerNote = document.getElementById('tunerNote');
+  const tunerLetter = document.getElementById('tunerLetter');
+  const tunerSolfege = document.getElementById('tunerSolfege');
+  const tunerOct = document.getElementById('tunerOct');
+  const tunerNeedle = document.getElementById('tunerNeedle');
+  const tunerInfo = document.getElementById('tunerInfo');
+  const tunerStrings = document.getElementById('tunerStrings');
+  function tunerStringTargets(){
+    const strings = getCurrentTuning();
+    return strings.map((_, s)=>{
+      const { noteName, octave } = pitchWithOctaveAt(s, 0);
+      return { s, midi: 12*(octave+1) + NOTE_INDEX[noteName], name: noteName };
+    });
+  }
+  function tunerRenderStrings(activeIdx){
+    const tg = tunerStringTargets();
+    tunerStrings.innerHTML = tg.map((x,i)=> `<span class="${i===activeIdx?'on':''}">${x.name}</span>`).join('');
+  }
+  function tunerIdle(){
+    tunerNote.className = 'tuner-note idle';
+    tunerLetter.textContent = '–'; tunerSolfege.textContent = ''; tunerOct.textContent = '';
+    tunerNeedle.style.left = '50%'; tunerNeedle.className = 'tuner-needle';
+    tunerInfo.textContent = ''; tunerRenderStrings(-1);
+  }
+  function tunerTick(){
+    if(!mic.ready || !mic.analyser) return;
+    mic.analyser.getFloatTimeDomainData(mic.buf);
+    let sum = 0; for(let i=0;i<mic.buf.length;i++) sum += mic.buf[i]*mic.buf[i];
+    const rms = Math.sqrt(sum/mic.buf.length);
+    let r = null;
+    if(rms > 0.006) r = yinDetect(mic.buf, mic.ctx.sampleRate, 30, 1400);
+    if(!r || r.clarity < 0.85){
+      if(Date.now() - tuner.lastAt > 1200) tunerIdle();
+      return;
+    }
+    tuner.lastAt = Date.now();
+    const exact = 69 + 12*Math.log2(r.freq/440);
+    const tg = tunerStringTargets();
+    let bi = -1, bd = 1e9;
+    tg.forEach((x,i)=>{ const d = Math.abs(exact - x.midi); if(d < bd){ bd = d; bi = i; } });
+    let tMidi, name, oct;
+    if(bd <= 2.0){ tMidi = tg[bi].midi; }
+    else{ tMidi = Math.round(exact); bi = -1; }
+    name = CHROMATIC[((tMidi%12)+12)%12]; oct = Math.floor(tMidi/12)-1;
+    let cents = (exact - tMidi)*100;
+    tuner.cents = tuner.cents*0.5 + cents*0.5;
+    const c = Math.max(-50, Math.min(50, tuner.cents));
+    const ok = Math.abs(tuner.cents) < 5;
+    tunerNote.className = 'tuner-note' + (ok ? ' ok' : '');
+    tunerLetter.textContent = name; tunerOct.textContent = oct;
+    tunerSolfege.textContent = IS_JA ? SOLFEGE[name] : '';
+    tunerNeedle.style.left = (50 + c) + '%';
+    tunerNeedle.className = 'tuner-needle' + (ok ? ' ok' : '');
+    const sign = tuner.cents > 0 ? '+' : '';
+    tunerInfo.textContent = `${r.freq.toFixed(1)} Hz   ${sign}${Math.round(tuner.cents)} ¢   ${ok ? '✔' : (tuner.cents < 0 ? '♭ ↑' : '♯ ↓')}`;
+    tunerRenderStrings(bi);
+  }
+  async function setTuner(on){
+    if(on){
+      const ok = await startMic();
+      if(!ok){ alert(t('マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。')); return; }
+      tuner.on = true; tunerPanel.classList.remove('hidden');
+      tunerIdle(); tuner.timer = setInterval(tunerTick, 60);
+    }else{
+      tuner.on = false; tunerPanel.classList.add('hidden');
+      clearInterval(tuner.timer); tuner.timer = null;
+      micRelease();
+    }
+    tunerBtn.classList.toggle('active', tuner.on);
+    ampApply();
+  }
+  tunerBtn.addEventListener('click', ()=> setTuner(!tuner.on));
+  function micRelease(){ if(!state.micMode && !amp.on && !tuner.on) stopMic(); }
 
   function stopMic(){
     ampTeardown();
@@ -2704,7 +2963,7 @@
       state.micMode = true;
     }else{
       state.micMode = false;
-      if(!amp.on) stopMic();
+      micRelease();
     }
     updateModeUI();
     showIdleState();
