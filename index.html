@@ -110,6 +110,13 @@ window.BOARD = (function(){
     '📂 NAMを読み込む':'📂 Load NAM',
     '— プリセット —':'— Presets —',
     '共有されたラック構成を読み込みますか？':'Load the shared rack setup?',
+    '未取得':'n/a',
+    '総遅延（推定）':'Total latency (estimate)',
+    '入力':'Input',
+    '処理':'Processing',
+    '出力':'Output',
+    '合計':'Total',
+    '取得できない項目は含みません。Bluetooth機器の遅延などは反映されません。':'Items the browser cannot report are excluded. Bluetooth device latency etc. is not reflected.',
     '初期構成':'Default rack',
     '💾 保存':'💾 Save',
     'プリセット名を入力してください':'Enter a preset name',
@@ -933,6 +940,17 @@ window.BOARD = (function(){
   .tt-right input:checked + .sw-track::after{ transform:translateX(16px); background:#7fe8ff; }
   .tt-right input:focus-visible + .sw-track{ outline:2px solid #35c4f0; }
   @media (max-width:560px){ .tt-left .tt-l:last-child{ display:none; } #a4Input{ width:40px; } }
+
+  .tb-status{ position:relative; cursor:default; }
+  .st-tip{ display:none; position:absolute; top:calc(100% + 8px); left:0; z-index:60; min-width:250px; padding:10px 12px; border-radius:5px; background:#0e1525; border:1px solid #2a3a5c; box-shadow:0 8px 24px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05); color:#c3cde6; font-size:.72rem; letter-spacing:.02em; white-space:normal; }
+  .tb-status.on:hover .st-tip, .tb-status.on:focus-within .st-tip{ display:block; animation:cardIn .18s ease-out both; }
+  .st-tip b{ display:block; margin-bottom:6px; font-size:.7rem; letter-spacing:.12em; color:#8c99b5; }
+  .st-tip div{ display:flex; justify-content:space-between; gap:14px; padding:2px 0; }
+  .st-tip em{ font-style:normal; color:#e6ebf5; font-variant-numeric:tabular-nums; }
+  .st-tip i{ font-style:normal; color:#7e8aa6; }
+  .st-tip .st-sum{ margin-top:4px; padding-top:5px; border-top:1px solid #243148; color:#7fe8ff; }
+  .st-tip .st-sum em{ color:#7fe8ff; font-weight:700; }
+  .st-tip small{ display:block; margin-top:6px; color:#6f7fa3; font-size:.62rem; line-height:1.4; }
 </style>
 </head>
 <body>
@@ -3752,14 +3770,33 @@ registerProcessor('fbt-nam', N);
     ampFoldBtn.classList.toggle('hidden', !amp.on);
     gvolWrap.classList.toggle('hidden', !amp.on);
     ampPanel.classList.toggle('pwr-off', !amp.on); pwrFlash(ampPanel, amp.on);
-    const st = document.getElementById('tbStatus');
-    if(st){
-      if(amp.on && mic.ctx){
-        const sr = mic.ctx.sampleRate, bl = mic.ctx.baseLatency;
-        st.textContent = 'CONNECTED // ' + (sr/1000) + 'kHz' + (bl ? ' / ' + Math.round(bl*sr) + 'samples (' + (bl*1000).toFixed(2) + 'ms)' : '');
-      }else st.textContent = 'OFFLINE';
-      st.classList.toggle('on', amp.on);
-    }
+    renderStatus();
+    if(amp.on) setTimeout(renderStatus, 1500);   // 出力遅延の値は少し遅れて確定することがある
+  }
+  // 接続状態と総遅延（入力＋処理＋出力の推定。ホバーで内訳）
+  function latencyParts(){
+    const c = mic.ctx; if(!c) return null;
+    let inp = null;
+    try{ const tr = mic.stream && mic.stream.getAudioTracks()[0]; const l = tr && tr.getSettings && tr.getSettings().latency; if(typeof l === 'number' && l > 0) inp = l; }catch(e){}
+    const proc = c.baseLatency > 0 ? c.baseLatency : null;
+    const out = c.outputLatency > 0 ? c.outputLatency : null;
+    const known = [inp, proc, out].filter(v=> v !== null);
+    return { inp, proc, out, total: known.length ? known.reduce((a,b)=> a+b, 0) : null, missing: known.length < 3, sr: c.sampleRate };
+  }
+  function renderStatus(){
+    const st = document.getElementById('tbStatus'); if(!st) return;
+    st.classList.toggle('on', amp.on);
+    if(!(amp.on && mic.ctx)){ st.textContent = 'OFFLINE'; return; }
+    const L = latencyParts();
+    const ms = v=> v === null ? t('未取得') : (v*1000).toFixed(1) + ' ms';
+    const smp = v=> v === null ? '' : ' <i>(' + Math.round(v*L.sr) + ' samples)</i>';
+    st.innerHTML = '<span class="st-main">CONNECTED // ' + (L.sr/1000) + 'kHz' + (L.total !== null ? ' / ' + (L.missing ? '≥' : '≈') + (L.total*1000).toFixed(1) + 'ms' : '') + '</span>'
+      + '<div class="st-tip"><b>' + t('総遅延（推定）') + '</b>'
+      + '<div><span>' + t('入力') + '</span><em>' + ms(L.inp) + '</em></div>'
+      + '<div><span>' + t('処理') + '</span><em>' + ms(L.proc) + smp(L.proc) + '</em></div>'
+      + '<div><span>' + t('出力') + '</span><em>' + ms(L.out) + '</em></div>'
+      + '<div class="st-sum"><span>' + t('合計') + '</span><em>' + (L.total !== null ? (L.missing ? '≥ ' : '≈ ') + (L.total*1000).toFixed(1) + ' ms' : '–') + '</em></div>'
+      + '<small>' + t('取得できない項目は含みません。Bluetooth機器の遅延などは反映されません。') + '</small></div>';
   }
   // 電源: オンでラックが動作（パネルを開く）。オフで全体が無音
   async function setAmp(on){
