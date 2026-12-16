@@ -74,6 +74,8 @@
     '🔊 アンプ':'🔊 Amp',
     '🔇 ミュート':'🔇 Mute',
     '🎵 チューナー':'🎵 Tuner',
+    '自動で次の問題へ':'Auto-advance',
+    '秒後':'s',
     'チューナー中はアンプをミュートします':'The amp is muted while the tuner is open',
     'ドライブ':'Drive',
     '音量':'Volume',
@@ -562,6 +564,22 @@
   .tuner-strings span{ padding:3px 9px; border-radius:12px; border:1px solid #3a4652; font-size:12px; color:#8fa2b3; }
   .tuner-strings span.on{ background:#6fb8ff; color:#0b1620; border-color:#6fb8ff; font-weight:700; }
   .tuner-sub{ font-size:11px; opacity:.55; margin-top:6px; }
+.rack-bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 0; }
+  #rackSlot:empty{ display:none; }
+  .auto-next input[type=number]{ width:60px; padding:5px 6px; border-radius:6px; border:1px solid var(--panel-border); background:var(--bg); color:var(--text); font-size:14px; }
+  .auto-next span{ font-size:13px; color:var(--text-dim); }
+  @media (min-width:1100px){
+    body{ padding-left:392px; }
+    .app{ max-width:860px; }
+    .side-rack{ position:fixed; left:0; top:0; bottom:0; width:376px; overflow-y:auto; padding:12px 12px 24px;
+      background:var(--bg); border-right:1px solid var(--panel-border); z-index:5; }
+    .side-rack .rack-bar{ margin-top:0; }
+    #ampPanel.hidden{ display:flex; } #tunerPanel.hidden{ display:block; }
+    #ampPanel.inactive{ opacity:.55; }
+    #ampMuteBtn.hidden, .gvol-wrap.hidden{ display:inline-flex; opacity:.45; pointer-events:none; }
+    #ampMuteBtn.hidden{ display:inline-block; }
+    .tuner{ margin-top:10px; }
+  }
 </style>
 </head>
 <body>
@@ -607,6 +625,10 @@
         <option value="10">10秒</option>
       </select>
     </div>
+    <div class="control-group auto-next">
+      <label><input type="checkbox" id="autoNextToggle"> 自動で次の問題へ</label>
+      <input type="number" id="autoNextSec" min="0.5" max="60" step="0.5" value="3" aria-label="seconds"> <span>秒後</span>
+    </div>
     <div class="control-group">
       <button id="tuningEditBtn" type="button">チューニング編集</button>
     </div>
@@ -625,16 +647,16 @@
     <div class="control-group">
       <button id="micModeBtn" type="button">🎤 実機モード</button>
     </div>
-    <div class="control-group">
+  </section>
+
+  <div id="rackSlot">
+  <aside id="sideRack" class="side-rack">
+    <div class="rack-bar">
       <button id="tunerBtn" type="button">🎵 チューナー</button>
-    </div>
-    <div class="control-group">
       <button id="ampBtn" type="button">🔊 アンプ</button>
       <button id="ampMuteBtn" type="button" class="hidden">🔇 ミュート</button>
       <label class="gvol-wrap hidden" id="gvolWrap">🔈 <input type="range" id="ampGVol" min="0" max="100" value="70" aria-label="Volume"></label>
     </div>
-  </section>
-
   <section id="tunerPanel" class="tuner hidden">
     <div class="tuner-title">TUNER</div>
     <div id="tunerNote" class="tuner-note idle"><span id="tunerSolfege" class="solfege"></span><span id="tunerLetter">–</span><small id="tunerOct"></small></div>
@@ -688,6 +710,10 @@
     </div>
     <div class="amp-note">イヤホン／ヘッドホン推奨（スピーカーだとハウリングします）</div>
   </section>
+
+
+  </aside>
+  </div>
 
   <section id="tuningPanel" class="tuning-panel"></section>
   <section id="stringFilterPanel" class="string-filter-panel">
@@ -2777,9 +2803,13 @@
     gvolWrap.classList.toggle('hidden', !amp.on);
     ampMuteBtn.classList.toggle('active', amp.muted);
     ampPanel.querySelector('.amp-lamp').classList.toggle('muted', amp.muted);
+    ampPanel.classList.toggle('inactive', !amp.on);
   }
   // 初回: アンプ起動してパネルを開く。以降: パネルの開閉だけ（閉じても音は鳴り続ける）
   async function setAmp(on){
+    if(!on){
+      amp.on = false; ampTeardown(); micRelease(); ampUpdateUI(); return;
+    }
     if(on){
       const ok = await startMic();
       if(!ok){ alert(t('マイクを使用できません。ブラウザの設定でマイクの使用を許可してください。')); return; }
@@ -2789,10 +2819,21 @@
     ampUpdateUI();
   }
   ampMuteBtn.addEventListener('click', ()=>{ amp.muted = !amp.muted; ampApply(); ampUpdateUI(); });
+  const PC_MQ = window.matchMedia('(min-width: 1100px)');
   ampBtn.addEventListener('click', ()=>{
     if(!amp.on) setAmp(true);
-    else ampPanel.classList.toggle('hidden');
+    else if(PC_MQ.matches) setAmp(false);          // PC: 電源のオン/オフ
+    else ampPanel.classList.toggle('hidden');       // スマホ: パネル開閉（鳴り続ける）
   });
+  // PCでは左サイドに常時表示、スマホでは元の位置（縦レイアウト）に戻す
+  const sideRack = document.getElementById('sideRack');
+  const rackSlot = document.getElementById('rackSlot');
+  function placeRack(){
+    if(PC_MQ.matches) document.body.appendChild(sideRack); else rackSlot.appendChild(sideRack);
+  }
+  PC_MQ.addEventListener('change', placeRack);
+  placeRack();
+  ampUpdateUI();
 
   // ---------- チューナー ----------
   const tunerNote = document.getElementById('tunerNote');
@@ -2868,6 +2909,7 @@
   }
   tunerBtn.addEventListener('click', ()=> setTuner(!tuner.on));
   function micRelease(){ if(!state.micMode && !amp.on && !tuner.on) stopMic(); }
+  tunerIdle();
 
   function stopMic(){
     ampTeardown();
@@ -3077,6 +3119,25 @@
     if(e.target.closest('#nextBtn, #giveUpBtn')) return;
     nextQuestion();
   });
+
+  // 自動で次の問題へ（回答後、設定秒数待つと自動で進む）
+  const autoNextToggle = document.getElementById('autoNextToggle');
+  const autoNextSec = document.getElementById('autoNextSec');
+  const auto = { on:false, sec:3 };
+  try{ const sv = JSON.parse(localStorage.getItem('fbt_autonext')||'null'); if(sv){ auto.on = !!sv.on; auto.sec = +sv.sec || 3; } }catch(e){}
+  autoNextToggle.checked = auto.on; autoNextSec.value = auto.sec;
+  function autoSave(){ try{ localStorage.setItem('fbt_autonext', JSON.stringify(auto)); }catch(e){} }
+  autoNextToggle.addEventListener('change', ()=>{ auto.on = autoNextToggle.checked; autoSave(); if(!auto.on && !state.idle) nextBtn.textContent = t('次の問題 →'); });
+  autoNextSec.addEventListener('change', ()=>{
+    let v = parseFloat(autoNextSec.value); if(!(v >= 0.5)) v = 3; v = Math.min(60, v);
+    auto.sec = v; autoNextSec.value = v; autoSave();
+  });
+  setInterval(()=>{
+    if(!auto.on || !state.answered || state.idle) return;
+    const remain = auto.sec*1000 - (Date.now() - (state.answeredAt || 0));
+    if(remain <= 0){ nextQuestion(); return; }
+    nextBtn.textContent = t('次の問題 →') + ' (' + Math.ceil(remain/1000) + ')';
+  }, 100);
 
   resetDataBtn.addEventListener('click', ()=>{
     if(!confirm(t('正解率・苦手ポジションの記録をすべて削除します。よろしいですか？'))) return;

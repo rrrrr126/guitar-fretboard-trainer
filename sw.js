@@ -1,6 +1,6 @@
 // オフライン対応用 Service Worker。
 // 更新を配信したいときは CACHE のバージョン番号を上げる。
-const CACHE = 'guitar-trainer-v21';
+const CACHE = 'guitar-trainer-v22';
 const ASSETS = [
   './',
   './index.html',
