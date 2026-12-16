@@ -951,6 +951,10 @@ window.BOARD = (function(){
   .st-tip .st-sum{ margin-top:4px; padding-top:5px; border-top:1px solid #243148; color:#7fe8ff; }
   .st-tip .st-sum em{ color:#7fe8ff; font-weight:700; }
   .st-tip small{ display:block; margin-top:6px; color:#6f7fa3; font-size:.62rem; line-height:1.4; }
+
+  /* ONのボタンにホバーしてもOFF風に戻らないようにする */
+  button.active:hover, .tab-btn.active:hover{ background:linear-gradient(180deg,#43c9f5,#2aa9db); color:#031521; border-color:#8fe3ff; box-shadow:0 0 16px rgba(53,196,240,.55), inset 0 1px 0 rgba(255,255,255,.3); }
+  #micModeBtn.active:hover{ background:linear-gradient(180deg,#ffd466,#f5b02e); color:#2a1d00; border-color:#ffd88a; }
 </style>
 </head>
 <body>
