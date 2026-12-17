@@ -982,10 +982,11 @@ window.BOARD = (function(){
   .rack-mod[data-mod=amp] .knob-arc, .rack-mod[data-mod=amp] .knob-tk{ filter:none; }
 
   /* 電源ボタン: 正円＋電源アイコン */
-  .mod-opts .mod-pw{ width:30px !important; height:30px !important; min-width:30px !important; padding:0 !important; border-radius:50% !important; display:inline-flex; align-items:center; justify-content:center;
-    background:radial-gradient(circle at 50% 35%,#2a2f3a,#0d1017 75%) !important; border:2px solid #4a5160 !important; box-shadow:inset 0 1px 2px rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.6); }
+  .mod-opts .mod-pw{ width:22px !important; height:22px !important; min-width:22px !important; padding:0 !important; border-radius:50% !important; display:inline-flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 50% 35%,#2a2f3a,#0d1017 75%) !important; border:1.5px solid #4a5160 !important; box-shadow:inset 0 1px 2px rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.6); }
   .mod-pw::after{ display:none !important; }
-  .mod-pw svg{ width:16px; height:16px; fill:none; stroke:#7b8494; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .mod-opts .mv{ height:22px; }
+  .mod-pw svg{ width:13px; height:13px; fill:none; stroke:#7b8494; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   .mod-pw.on{ border-color:var(--mc) !important; box-shadow:inset 0 1px 2px rgba(255,255,255,.12), 0 0 8px color-mix(in srgb, var(--mc) 55%, transparent); }
   .mod-pw.on svg{ stroke:var(--mc); filter:drop-shadow(0 0 3px var(--mc)); }
   .rack-mod[data-mod=amp] .mod-pw.on{ box-shadow:inset 0 1px 2px rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.6); }
