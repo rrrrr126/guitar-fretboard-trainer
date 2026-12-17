@@ -981,15 +981,15 @@ window.BOARD = (function(){
   /* シンプル化のため一時的に非表示（機能は残してある） */
   .mode-switch, .control-group:has(> #reverseModeBtn), .control-group:has(> #tuningEditBtn), .control-group:has(> #reviewModeBtn){ display:none !important; }
 
-  /* ---- アンプ背景画像（暗いオーバーレイで文字・ノブの視認性を確保） ---- */
-  .rack-mod[data-mod=amp][data-amp=twin]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/twin.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=deluxe]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/deluxe.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=tweed]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/tweed.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=plexi]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/plexi.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=jcm800]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/jcm800.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=ac30]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/ac30.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=jc120]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/jc120.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=recto]{ background:linear-gradient(180deg,rgba(6,9,18,.28),rgba(6,9,18,.55)), url(images/amp/recto.webp) center/cover no-repeat, #0a0d14; }
+  /* ---- アンプ背景（グリル/タッチ生地のテクスチャ。暗いオーバーレイで文字・ノブの視認性を確保） ---- */
+  .rack-mod[data-mod=amp][data-amp=twin]{ background:linear-gradient(180deg,rgba(6,9,18,0.5),rgba(6,9,18,0.70)), url(images/amp/twin.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=deluxe]{ background:linear-gradient(180deg,rgba(6,9,18,0.5),rgba(6,9,18,0.70)), url(images/amp/deluxe.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=tweed]{ background:linear-gradient(180deg,rgba(6,9,18,0.35),rgba(6,9,18,0.55)), url(images/amp/tweed.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=plexi]{ background:linear-gradient(180deg,rgba(236,196,96,.95) 0,rgba(180,138,50,.9) 7px,rgba(0,0,0,0) 8px),linear-gradient(180deg,rgba(6,9,18,0.3),rgba(6,9,18,0.50)), url(images/amp/plexi.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=ac30]{ background:linear-gradient(180deg,rgba(6,9,18,0.35),rgba(6,9,18,0.55)), url(images/amp/ac30.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=jc120]{ background:linear-gradient(180deg,rgba(6,9,18,0.45),rgba(6,9,18,0.65)), url(images/amp/jc120.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=recto]{ background:linear-gradient(180deg,rgba(6,9,18,0.4),rgba(6,9,18,0.60)), url(images/amp/recto.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=jcm800]{ background:linear-gradient(180deg,rgba(236,196,96,.95) 0,rgba(180,138,50,.9) 7px,rgba(0,0,0,0) 8px),linear-gradient(180deg,rgba(6,9,18,0.3),rgba(6,9,18,0.50)), url(images/amp/jcm800.webp) center/cover no-repeat, #0a0d14; }
 </style>
 </head>
 <body>
