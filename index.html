@@ -980,6 +980,16 @@ window.BOARD = (function(){
   .rack-mod[data-mod=amp] .amp-brand{ color:#f2f4f8; }
   .rack-mod[data-mod=amp] .knob .knob-svg, .amp-panel .knob .knob-svg{ filter:drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
   .rack-mod[data-mod=amp] .knob-arc, .rack-mod[data-mod=amp] .knob-tk{ filter:none; }
+
+  /* 電源ボタン: 正円＋電源アイコン */
+  .mod-opts .mod-pw{ width:30px !important; height:30px !important; min-width:30px !important; padding:0 !important; border-radius:50% !important; display:inline-flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 50% 35%,#2a2f3a,#0d1017 75%) !important; border:2px solid #4a5160 !important; box-shadow:inset 0 1px 2px rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.6); }
+  .mod-pw::after{ display:none !important; }
+  .mod-pw svg{ width:16px; height:16px; fill:none; stroke:#7b8494; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .mod-pw.on{ border-color:var(--mc) !important; box-shadow:inset 0 1px 2px rgba(255,255,255,.12), 0 0 8px color-mix(in srgb, var(--mc) 55%, transparent); }
+  .mod-pw.on svg{ stroke:var(--mc); filter:drop-shadow(0 0 3px var(--mc)); }
+  .rack-mod[data-mod=amp] .mod-pw.on{ box-shadow:inset 0 1px 2px rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.6); }
+  .rack-mod[data-mod=amp] .mod-pw.on svg{ filter:none; }
 </style>
 </head>
 <body>
@@ -3260,7 +3270,6 @@ registerProcessor('fbt-ps', PS);
   // アンプモデル: hp=入力HPF, gm=プリゲイン倍率, ck=歪みの深さ, as=非対称度, bf/mf/mq/tf=トーン周波数, cab=キャビLPF, rev=リバーブ量, oc=出力補正,
   // d=切替時のノブ初期値 [gain,bass,mid,treble,reverb,master]
   const AMP_MODELS = {
-    tube50:{label:'TUBE 50',  hp:70, gm:18,ck:11,as:.12,bf:120,mf:750, mq:.9, tf:2800,cab:4800,rev:.9, oc:1.5, d:[.5,.5,.6,.55,.25,.5]},
     twin:  {label:'TWIN',     hp:90, gm:6, ck:4, as:.02,bf:100,mf:420, mq:.8, tf:4200,cab:6800,rev:1.3,oc:.5, d:[.25,.55,.35,.6,.4,.55]},
     deluxe:{label:'DELUXE',   hp:80, gm:10,ck:7, as:.08,bf:120,mf:650, mq:.9, tf:3200,cab:5400,rev:1.0,oc:.9, d:[.4,.5,.5,.55,.3,.5]},
     tweed: {label:'TWEED',    hp:95, gm:16,ck:9, as:.2, bf:150,mf:900, mq:1.2,tf:2200,cab:4200,rev:.45,oc:1.2,d:[.5,.5,.6,.5,.15,.5]},
@@ -3281,7 +3290,7 @@ registerProcessor('fbt-ps', PS);
     stomp:{ title:'STOMP', sub:'ストンプ（OD / DIST / FUZZ）', color:'#7fcf6a', cols:3, knobs:[['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], x:{kind:'ts'},
       models:(()=>{ const k = [['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], m = {};
         [['ts','TS OVERDRIVE'],['bd','BLUES'],['sd1','OVERDRIVE'],['jan','BOUTIQUE'],['rat','RAT'],['ds1','DISTORTION'],['m104','DIST+'],['muff','MUFF'],['fuzz','FUZZ']].forEach(([a,b])=> m[a] = {label:b, knobs:k}); return m; })() },
-    amp  :{ title:'AMP', sub:'アンプ（TWIN / PLEXI / JCM ほか）', color:'#eceff4', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch', model:'tube50'} },
+    amp  :{ title:'AMP', sub:'アンプ（TWIN / PLEXI / JCM ほか）', color:'#eceff4', cols:6, knobs:[['gain','GAIN',.15],['bass','BASS',.55],['mid','MID',.5],['treble','TREBLE',.6],['reverb','REVERB',.35],['master','MASTER',.5]], x:{preset:'clean', model:'twin'} },
     nam  :{ title:'NAM LOADER', sub:'NAMローダー', color:'#ff7a7a', cols:2, knobs:[['ngain','INPUT',.5],['nlevel','LEVEL',.5]], x:{modelId:null} },
     mod  :{ title:'MODULATION', sub:'モジュレーション', color:'#b07be0', cols:4, knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mmix','MIX',.5]], x:{kind:'chorus'},
       models:{
@@ -3441,7 +3450,7 @@ registerProcessor('fbt-ps', PS);
     rt.core = { input:hp, output:out }; rt.nodes = [hp,pre,sh,bass,midF,treble,cab,dry,wet,conv,out];
     let revOn = false, lastG = -1, lastM = null;
     rt.apply = ()=>{
-      const v = inst.p, g = v.gain, mk = AMP_MODELS[inst.x.model] ? inst.x.model : 'tube50', M = AMP_MODELS[mk];
+      const v = inst.p, g = v.gain, mk = AMP_MODELS[inst.x.model] ? inst.x.model : 'twin', M = AMP_MODELS[mk];
       pre.gain.value = 1 + g*M.gm;
       if(g !== lastG || mk !== lastM){
         if(mk !== lastM){ hp.frequency.value = M.hp; bass.frequency.value = M.bf; midF.frequency.value = M.mf; midF.Q.value = M.mq; treble.frequency.value = M.tf; cab.frequency.value = M.cab; }
@@ -3869,7 +3878,7 @@ registerProcessor('fbt-ps', PS);
   }
   function markOpts(inst){
     inst.ui.el.querySelectorAll('[data-k]').forEach(b=> b.classList.toggle('on', inst.x[b.dataset.k] === b.dataset.v));
-    if(inst.type === 'amp'){ const mk = AMP_MODELS[inst.x.model] ? inst.x.model : 'tube50'; inst.ui.el.dataset.amp = mk; const br = inst.ui.el.querySelector('.amp-brand span'); if(br) br.textContent = AMP_MODELS[mk].label; const as = inst.ui.el.querySelector('select.amp-model'); if(as) as.value = mk; }
+    if(inst.type === 'amp'){ const mk = AMP_MODELS[inst.x.model] ? inst.x.model : 'twin'; inst.ui.el.dataset.amp = mk; const br = inst.ui.el.querySelector('.amp-brand span'); if(br) br.textContent = AMP_MODELS[mk].label; const as = inst.ui.el.querySelector('select.amp-model'); if(as) as.value = mk; }
     const ms = inst.ui.el.querySelector('select.fx-model:not(.amp-model)'); if(ms) ms.value = modelKey(inst);
   }
   function renderRack(){
@@ -3880,11 +3889,11 @@ registerProcessor('fbt-ps', PS);
       el.className = 'rack-mod' + (inst.on ? '' : ' off');
       el.dataset.id = inst.id; el.dataset.mod = inst.type;
       el.style.setProperty('--mc', def.color);
-      const title = inst.type === 'amp' ? '<div class="amp-brand">FRETBOARD <span>TUBE 50</span></div>' : `<span class="mod-title">${def.title}</span>`;
+      const title = inst.type === 'amp' ? '<div class="amp-brand">FRETBOARD <span>TWIN</span></div>' : `<span class="mod-title">${def.title}</span>`;
       el.innerHTML = `<div class="mod-head"><span class="mod-grip" data-grip title="DRAG" aria-label="Drag to reorder">⠿</span>${title}${inst.type==='nam'?'<span class="mod-sub">(Neural Amp Modeler)</span>':''}<div class="mod-opts">${optsHtml(inst)}
           <button type="button" class="mv" data-act="up" aria-label="Move up"${idx===0?' disabled':''}>▲</button>
           <button type="button" class="mv" data-act="down" aria-label="Move down"${idx===rack.length-1?' disabled':''}>▼</button>
-          <button type="button" class="mod-pw${inst.on?' on':''}" data-act="pw" aria-label="On/off"></button>
+          <button type="button" class="mod-pw${inst.on?' on':''}" data-act="pw" aria-label="Power" title="POWER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.7 6.6a8 8 0 1 0 10.6 0"/></svg></button>
           <button type="button" class="mod-del" data-act="del" aria-label="Delete" title="DELETE">✕</button></div></div>
         ${inst.type === 'nam' ? `<div class="nam-row"><select class="nam-sel"></select><button type="button" class="nam-load" data-act="load">📂 NAM LOAD</button><button type="button" class="nam-rm" data-act="rm" title="DELETE">🗑</button><input type="file" class="nam-file" accept=".nam,.json" hidden></div><div class="nam-info"></div>` : ''}
         <div class="amp-knobs" style="--cols:${def.models ? knobsOf(inst).length : def.cols}"></div>`;
@@ -3997,8 +4006,8 @@ registerProcessor('fbt-ps', PS);
     const el = e.target.closest('.rack-mod'); if(!el) return;
     const inst = instById(el.dataset.id); if(!inst) return;
     if(e.target.classList.contains('amp-model')){
-      inst.x.model = e.target.value; inst.x.preset = null; inst.on = true;
-      AMP_MODELS[inst.x.model].d.forEach((v,i)=> knobSet(inst, ['gain','bass','mid','treble','reverb','master'][i], v, false));
+      inst.x.model = e.target.value; inst.x.preset = 'clean'; inst.on = true;
+      Object.keys(AMP_PRESETS.clean).forEach(key=> knobSet(inst, key, AMP_PRESETS.clean[key], false));
       markOpts(inst); const rt = rtOf(inst); if(rt) rt.apply();
       renderRack(); rackSave(); return;
     }
