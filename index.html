@@ -961,22 +961,6 @@ window.BOARD = (function(){
 
   /* ---- アンプモデル別の筐体イメージ ---- */
   .rack-mod[data-mod=amp][data-amp]{ transition:background .5s, border-color .5s; }
-  .rack-mod[data-mod=amp][data-amp=twin]{ --mc:#b9c9da;
-    background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 18%), repeating-linear-gradient(45deg,#1a1c20 0 2px,#121418 2px 4px); border-color:#8a96a6; box-shadow:inset 0 0 0 3px #0b0c0e, inset 0 -26px 40px -20px rgba(140,170,210,.22), 0 4px 16px rgba(0,0,0,.5); }
-  .rack-mod[data-mod=amp][data-amp=deluxe]{ --mc:#e0cf9f;
-    background:linear-gradient(180deg,rgba(230,210,150,.10),transparent 25%), repeating-linear-gradient(45deg,#1d1a17 0 2px,#13110f 2px 4px); border-color:#8d7b53; box-shadow:inset 0 0 0 3px #0e0c0a, inset 0 -24px 36px -20px rgba(200,170,100,.25), 0 4px 16px rgba(0,0,0,.5); }
-  .rack-mod[data-mod=amp][data-amp=tweed]{ --mc:#f0c36a;
-    background:repeating-linear-gradient(0deg,rgba(255,225,150,.07) 0 1px,transparent 1px 4px), repeating-linear-gradient(90deg,rgba(60,35,10,.35) 0 2px,rgba(210,165,80,.12) 2px 5px), linear-gradient(180deg,#5a4320,#3f2d14); border-color:#a17c3a; box-shadow:inset 0 0 0 3px #2c1e0b, inset 0 0 40px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.5); }
-  .rack-mod[data-mod=amp][data-amp=plexi]{ --mc:#e6c46a;
-    background:linear-gradient(180deg,rgba(235,200,110,.20) 0,rgba(235,200,110,.04) 38px,transparent 38px), repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px), #14110b; border-color:#b89545; box-shadow:inset 0 3px 0 #efe6c8, inset 0 0 0 4px #0b0905, 0 4px 16px rgba(0,0,0,.55); }
-  .rack-mod[data-mod=amp][data-amp=jcm800]{ --mc:#e9b84a;
-    background:linear-gradient(180deg,rgba(240,190,80,.24) 0,rgba(240,190,80,.05) 44px,transparent 44px), repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 2px), #0f0d09; border-color:#caa244; box-shadow:inset 0 2px 0 #f6e9bf, inset 0 -3px 0 #8b6a1c, inset 0 0 0 4px #070604, 0 4px 18px rgba(0,0,0,.6); }
-  .rack-mod[data-mod=amp][data-amp=ac30]{ --mc:#f0cf94;
-    background:repeating-linear-gradient(45deg,rgba(255,220,160,.09) 0 2px,transparent 2px 7px), repeating-linear-gradient(-45deg,rgba(0,0,0,.28) 0 2px,transparent 2px 7px), linear-gradient(180deg,#5a3c22,#3a2615); border-color:#b38a55; box-shadow:inset 0 0 0 3px #24160a, inset 0 0 38px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.5); }
-  .rack-mod[data-mod=amp][data-amp=jc120]{ --mc:#d3dbe6;
-    background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px), linear-gradient(180deg,#3a4049,#23272e 60%,#1a1d22); border-color:#97a3b3; box-shadow:inset 0 2px 0 rgba(255,255,255,.28), inset 0 -3px 0 #0d0f12, 0 4px 16px rgba(0,0,0,.5); }
-  .rack-mod[data-mod=amp][data-amp=recto]{ --mc:#ff5a4d;
-    background:radial-gradient(ellipse at 100% 0,rgba(255,60,40,.22),transparent 55%), repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 5px), #08090a; border-color:#7a2a26; box-shadow:inset 0 0 0 3px #000, inset 0 2px 0 rgba(255,255,255,.35), inset 0 -20px 40px -22px rgba(255,60,40,.35), 0 4px 18px rgba(0,0,0,.65); }
   .amp-model{ margin-right:6px; }
   /* シンプル化のため一時的に非表示（機能は残してある） */
   .mode-switch, .control-group:has(> #reverseModeBtn), .control-group:has(> #tuningEditBtn), .control-group:has(> #reviewModeBtn){ display:none !important; }
@@ -985,11 +969,17 @@ window.BOARD = (function(){
   .rack-mod[data-mod=amp][data-amp=twin]{ background:linear-gradient(180deg,rgba(6,9,18,0.5),rgba(6,9,18,0.70)), url(images/amp/twin.webp) center/cover no-repeat, #0a0d14; }
   .rack-mod[data-mod=amp][data-amp=deluxe]{ background:linear-gradient(180deg,rgba(6,9,18,0.5),rgba(6,9,18,0.70)), url(images/amp/deluxe.webp) center/cover no-repeat, #0a0d14; }
   .rack-mod[data-mod=amp][data-amp=tweed]{ background:linear-gradient(180deg,rgba(6,9,18,0.35),rgba(6,9,18,0.55)), url(images/amp/tweed.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=plexi]{ background:linear-gradient(180deg,rgba(236,196,96,.95) 0,rgba(180,138,50,.9) 7px,rgba(0,0,0,0) 8px),linear-gradient(180deg,rgba(6,9,18,0.3),rgba(6,9,18,0.50)), url(images/amp/plexi.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=plexi]{ background:linear-gradient(180deg,rgba(6,9,18,0.3),rgba(6,9,18,0.50)), url(images/amp/plexi.webp) center/cover no-repeat, #0a0d14; }
   .rack-mod[data-mod=amp][data-amp=ac30]{ background:linear-gradient(180deg,rgba(6,9,18,0.35),rgba(6,9,18,0.55)), url(images/amp/ac30.webp) center/cover no-repeat, #0a0d14; }
   .rack-mod[data-mod=amp][data-amp=jc120]{ background:linear-gradient(180deg,rgba(6,9,18,0.45),rgba(6,9,18,0.65)), url(images/amp/jc120.webp) center/cover no-repeat, #0a0d14; }
   .rack-mod[data-mod=amp][data-amp=recto]{ background:linear-gradient(180deg,rgba(6,9,18,0.4),rgba(6,9,18,0.60)), url(images/amp/recto.webp) center/cover no-repeat, #0a0d14; }
-  .rack-mod[data-mod=amp][data-amp=jcm800]{ background:linear-gradient(180deg,rgba(236,196,96,.95) 0,rgba(180,138,50,.9) 7px,rgba(0,0,0,0) 8px),linear-gradient(180deg,rgba(6,9,18,0.3),rgba(6,9,18,0.50)), url(images/amp/jcm800.webp) center/cover no-repeat, #0a0d14; }
+  .rack-mod[data-mod=amp][data-amp=jcm800]{ background:linear-gradient(180deg,rgba(6,9,18,0.3),rgba(6,9,18,0.50)), url(images/amp/jcm800.webp) center/cover no-repeat, #0a0d14; }
+
+  /* アンプは汎用的な白・黒のみ（光・影・縁取りの色味は付けない） */
+  .rack-mod[data-mod=amp]{ --mc:#eceff4; border-color:#2e3542; border-left-color:#4a5262; box-shadow:0 2px 10px rgba(0,0,0,.5); }
+  .rack-mod[data-mod=amp] .amp-brand{ color:#f2f4f8; }
+  .rack-mod[data-mod=amp] .knob .knob-svg, .amp-panel .knob .knob-svg{ filter:drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+  .rack-mod[data-mod=amp] .knob-arc, .rack-mod[data-mod=amp] .knob-tk{ filter:none; }
 </style>
 </head>
 <body>
@@ -3291,7 +3281,7 @@ registerProcessor('fbt-ps', PS);
     stomp:{ title:'STOMP', sub:'ストンプ（OD / DIST / FUZZ）', color:'#7fcf6a', cols:3, knobs:[['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], x:{kind:'ts'},
       models:(()=>{ const k = [['pdrive','DRIVE',.5],['ptone','TONE',.5],['plevel','LEVEL',.5]], m = {};
         [['ts','TS OVERDRIVE'],['bd','BLUES'],['sd1','OVERDRIVE'],['jan','BOUTIQUE'],['rat','RAT'],['ds1','DISTORTION'],['m104','DIST+'],['muff','MUFF'],['fuzz','FUZZ']].forEach(([a,b])=> m[a] = {label:b, knobs:k}); return m; })() },
-    amp  :{ title:'AMP', sub:'アンプ（TWIN / PLEXI / JCM ほか）', color:'#e8c872', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch', model:'tube50'} },
+    amp  :{ title:'AMP', sub:'アンプ（TWIN / PLEXI / JCM ほか）', color:'#eceff4', cols:6, knobs:[['gain','GAIN',.5],['bass','BASS',.5],['mid','MID',.6],['treble','TREBLE',.55],['reverb','REVERB',.25],['master','MASTER',.5]], x:{preset:'crunch', model:'tube50'} },
     nam  :{ title:'NAM LOADER', sub:'NAMローダー', color:'#ff7a7a', cols:2, knobs:[['ngain','INPUT',.5],['nlevel','LEVEL',.5]], x:{modelId:null} },
     mod  :{ title:'MODULATION', sub:'モジュレーション', color:'#b07be0', cols:4, knobs:[['mrate','RATE',.35],['mdepth','DEPTH',.5],['mmix','MIX',.5]], x:{kind:'chorus'},
       models:{
